@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Babbo Natale — Tablet</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --red: #d62828;
+    --gold: #f2c94c;
+    --cream: #f5e6d3;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%;
+    background: #000; color: #fff;
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+    overflow: hidden; cursor: none;
+  }
+  body.menu { cursor: default; }
+
+  #start {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px; text-align: center; padding: 24px;
+    background:
+      radial-gradient(ellipse at 50% 0%, #1a2744 0%, transparent 55%),
+      linear-gradient(180deg, #0b1020, #070b14);
+  }
+  #start h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.6rem); font-weight: 700; }
+  #start p { margin: 0; max-width: 520px; opacity: .8; line-height: 1.5; }
+  #start button {
+    font: inherit; font-size: 1.2rem; padding: 14px 32px; border: 0;
+    border-radius: 999px; background: var(--red); color: #fff; cursor: pointer;
+  }
+  #start button:hover { filter: brightness(1.08); }
+  #err { color: #ff8a8a; min-height: 1.4em; }
+  #wsBadge {
+    position: fixed; top: 12px; left: 12px; z-index: 6;
+    font: 12px/1 monospace; padding: 6px 10px; border-radius: 6px;
+    background: rgba(0,0,0,.55); border: 1px solid #333; opacity: .7;
+    display: none;
+  }
+  #wsBadge.show { display: block; }
+  #wsBadge.ok { border-color: #2a6; color: #8f8; }
+  #wsBadge.ko { border-color: #a33; color: #f88; }
+
+  #stage {
+    position: fixed; inset: 0; background: #000;
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  #santaWrap {
+    position: relative; height: 92vh; aspect-ratio: 4 / 5;
+    transform: translateY(110%);
+    transition: transform .9s cubic-bezier(.2,.9,.25,1.1);
+    will-change: transform;
+  }
+  #stage.on #santaWrap { transform: translateY(0); }
+  #santaWrap svg { width: 100%; height: 100%; display: block; }
+  #hoho {
+    position: absolute; top: 4vh; left: 50%;
+    transform: translateX(-50%) scale(.6); opacity: 0;
+    font-size: clamp(1.4rem, 4.5vw, 3.2rem); font-weight: 800; color: #fff;
+    text-shadow: 0 0 20px var(--red), 0 4px 0 #8d0801;
+    white-space: nowrap; transition: .5s .5s; max-width: 90vw;
+    text-align: center;
+  }
+  #stage.on #hoho { opacity: 1; transform: translateX(-50%) scale(1); }
+  #stage.on .arm {
+    animation: wave 1s ease-in-out infinite alternate;
+    transform-origin: 340px 330px;
+  }
+  @keyframes wave { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
+  #snow { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .8s; }
+  #stage.on #snow { opacity: 1; }
+
+  #prompt {
+    position: absolute; left: 50%; bottom: 6vh; z-index: 3;
+    transform: translateX(-50%) translateY(20px);
+    width: min(720px, 92vw); text-align: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity .5s, transform .5s;
+  }
+  #stage.on:not(.gift) #prompt {
+    opacity: 1; transform: translateX(-50%) translateY(0);
+  }
+  #prompt .card {
+    background: rgba(7, 11, 20, .72);
+    border: 1px solid rgba(242, 201, 76, .35);
+    backdrop-filter: blur(10px);
+    padding: 1.1rem 1.4rem; border-radius: 16px;
+  }
+  #prompt h2 {
+    margin: 0 0 .35rem; font-size: clamp(1.1rem, 2.8vw, 1.7rem);
+    color: var(--gold); font-weight: 700;
+  }
+  #prompt p { margin: 0; opacity: .9; line-height: 1.45; font-size: clamp(.95rem, 2vw, 1.15rem); }
+
+  #giftPanel {
+    position: absolute; inset: 0; z-index: 4;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1rem; padding: 2rem; text-align: center;
+    background: radial-gradient(ellipse at 50% 40%, rgba(214,40,40,.25), transparent 55%),
+                rgba(0,0,0,.55);
+    opacity: 0; pointer-events: none;
+    transition: opacity .45s;
+  }
+  #stage.gift #giftPanel { opacity: 1; pointer-events: auto; }
+  #giftBox {
+    width: min(280px, 46vw); aspect-ratio: 1;
+    border-radius: 18px;
+    background: var(--gift, var(--red));
+    box-shadow: 0 20px 60px rgba(0,0,0,.45);
+    position: relative;
+    transform: scale(.7) rotate(-6deg);
+    transition: transform .55s cubic-bezier(.2,.9,.25,1.15);
+  }
+  #stage.gift #giftBox { transform: scale(1) rotate(0); }
+  #giftBox::before, #giftBox::after {
+    content: ""; position: absolute; background: var(--gold);
+  }
+  #giftBox::before { left: 0; right: 0; top: 42%; height: 16%; }
+  #giftBox::after { top: 0; bottom: 0; left: 42%; width: 16%; }
+  #giftBox .bow {
+    position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+    width: 54px; height: 36px;
+    background:
+      radial-gradient(circle at 30% 50%, var(--gold) 0 38%, transparent 40%),
+      radial-gradient(circle at 70% 50%, var(--gold) 0 38%, transparent 40%);
+  }
+  #giftTitle {
+    margin: 0; font-size: clamp(1.4rem, 4vw, 2.4rem); font-weight: 800;
+    text-shadow: 0 2px 16px rgba(0,0,0,.6);
+  }
+  #giftRegalo {
+    margin: 0; max-width: 34rem;
+    font-size: clamp(1.05rem, 2.6vw, 1.5rem); color: var(--cream); line-height: 1.4;
+  }
+  #giftMsg {
+    margin: .4rem 0 0; max-width: 28rem; opacity: .85;
+    font-size: clamp(.95rem, 2vw, 1.15rem); font-style: italic; line-height: 1.4;
+  }
+
+  #debug {
+    position: fixed; right: 12px; bottom: 12px; z-index: 5; display: none;
+    background: rgba(0,0,0,.75); border: 1px solid #444; padding: 8px; border-radius: 8px;
+    font: 12px/1.4 monospace;
+  }
+  #debug.show { display: block; }
+  #debug canvas { display: block; width: 160px; height: 120px; margin-bottom: 6px; background: #111; }
+  video { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<div id="wsBadge">WS…</div>
+
+<div id="start">
+  <h1>Babbo Natale in arrivo</h1>
+  <p>Premi Avvia e consenti l'accesso alla webcam. Lo schermo resta nero; quando qualcuno si avvicina compare Babbo Natale e invita ad appoggiare il telefono su un pacco.</p>
+  <button id="go" type="button">Avvia</button>
+  <div id="err"></div>
+  <p style="font-size:.85rem;opacity:.6">Tasti: <b>D</b> debug · <b>+ / −</b> sensibilità · <b>M</b> audio · <b>T</b> prova arrivo · <b>V</b> prova visita · <b>K</b> prova chiave · <b>G</b> prova regalo · <b>Esc</b> esci</p>
+</div>
+
+<div id="stage">
+  <canvas id="snow"></canvas>
+
+  <div id="prompt" aria-live="polite">
+    <div class="card">
+      <h2 id="promptTitle">Appoggia il telefono su un pacco</h2>
+      <p id="promptText">Vicino all'albero ci sono dei pacchi con un tag NFC. Appoggia il telefono sopra uno di essi e lascia un messaggio a Babbo Natale.</p>
+    </div>
+  </div>
+
+  <div id="giftPanel" aria-live="assertive">
+    <div id="giftBox"><span class="bow" aria-hidden="true"></span></div>
+    <h2 id="giftTitle"></h2>
+    <p id="giftRegalo"></p>
+    <p id="giftMsg"></p>
+  </div>
+
+  <div id="santaWrap">
+    <div id="hoho">Ho ho ho!</div>
+    <svg viewBox="0 0 400 500" xmlns="http://www.w3.org/2000/svg" aria-label="Babbo Natale">
+      <path d="M70 500 C70 390 120 330 200 330 C280 330 330 390 330 500 Z" fill="#d62828"/>
+      <rect x="70" y="440" width="260" height="22" fill="#111" opacity=".85"/>
+      <rect x="180" y="436" width="40" height="30" rx="4" fill="#f2c94c" stroke="#b8901f" stroke-width="3"/>
+      <g class="arm">
+        <path d="M320 350 C360 330 380 290 372 250 L340 256 C346 285 334 310 304 330 Z" fill="#d62828"/>
+        <circle cx="358" cy="246" r="22" fill="#fff"/>
+        <circle cx="358" cy="246" r="16" fill="#f5cba7"/>
+      </g>
+      <path d="M95 215 C85 330 150 400 200 400 C250 400 315 330 305 215 Z" fill="#fff"/>
+      <ellipse cx="200" cy="195" rx="78" ry="82" fill="#f5cba7"/>
+      <path d="M122 200 C130 260 160 270 200 270 C240 270 270 260 278 200 C260 235 235 245 200 245 C165 245 140 235 122 200 Z" fill="#fff"/>
+      <path d="M200 238 C180 220 150 228 148 244 C165 252 190 250 200 238 Z" fill="#fff"/>
+      <path d="M200 238 C220 220 250 228 252 244 C235 252 210 250 200 238 Z" fill="#fff"/>
+      <circle cx="200" cy="218" r="14" fill="#e9967a"/>
+      <circle cx="152" cy="212" r="12" fill="#ef8b8b" opacity=".55"/>
+      <circle cx="248" cy="212" r="12" fill="#ef8b8b" opacity=".55"/>
+      <circle cx="170" cy="178" r="6" fill="#222"/>
+      <circle cx="230" cy="178" r="6" fill="#222"/>
+      <path d="M150 160 Q170 148 190 160" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <path d="M210 160 Q230 148 250 160" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <path d="M182 262 Q200 282 218 262 Q200 270 182 262 Z" fill="#8d0801"/>
+      <path d="M110 135 C110 60 160 20 215 30 C290 42 300 100 290 135 Z" fill="#d62828"/>
+      <rect x="100" y="118" width="200" height="38" rx="19" fill="#fff"/>
+      <circle cx="262" cy="30" r="24" fill="#fff"/>
+    </svg>
+  </div>
+</div>
+
+<div id="debug">
+  <canvas id="dbgCanvas" width="64" height="48"></canvas>
+  <div id="dbgText"></div>
+</div>
+
+<video id="cam" playsinline muted></video>
+
+<script>
+(() => {
+  const cfg = {
+    w: 64, h: 48,
+    pixelDiff: 28,
+    trigger: 0.02,
+    maxChange: 0.65,
+    holdMs: 14000,
+    visitHoldMs: 45000,
+    giftHoldMs: 18000,
+    cooldownMs: 4000,
+    intervalMs: 100,
+    audio: true,
+  };
+
+  const PROMPT_DEFAULT = {
+    title: 'Appoggia il telefono su un pacco',
+    text: 'Vicino all\'albero ci sono dei pacchi con un tag NFC. Appoggia il telefono sopra uno di essi e lascia un messaggio a Babbo Natale.',
+  };
+
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), video = $('cam'), hoho = $('hoho');
+  const dbg = $('debug'), dbgCanvas = $('dbgCanvas'), dbgText = $('dbgText');
+  const dctx = dbgCanvas.getContext('2d');
+  const wsBadge = $('wsBadge');
+
+  const work = document.createElement('canvas');
+  work.width = cfg.w; work.height = cfg.h;
+  const wctx = work.getContext('2d', { willReadFrequently: true });
+
+  let prev = null, streak = 0, hideTimer = null, lastShow = 0;
+  let running = false, wakeLock = null, loopId = null, giftMode = false;
+  let ws = null, wsTimer = null;
+
+  $('go').addEventListener('click', start);
+
+  async function openCamera() {
+    // 1280×768: prova exact, poi ideal. Il rilevamento resta su canvas ridotto (cfg.w×cfg.h).
+    const attempts = [
+      { facingMode: 'user', width: { exact: 1280 }, height: { exact: 768 } },
+      { facingMode: { ideal: 'user' }, width: { exact: 1280 }, height: { exact: 768 } },
+      { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 768 } },
+      { width: { ideal: 1280 }, height: { ideal: 768 } },
+    ];
+    let lastErr;
+    for (const videoConstraints of attempts) {
+      try {
+        return await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    throw lastErr || new Error('Nessuna fotocamera disponibile');
+  }
+
+  function camInfo(stream) {
+    const track = stream.getVideoTracks()[0];
+    const s = track?.getSettings?.() || {};
+    const label = track?.label || 'camera';
+    return `${label} · ${s.width || '?'}×${s.height || '?'} @ ${s.frameRate ? Math.round(s.frameRate) + 'fps' : '?'}`;
+  }
+
+  async function start() {
+    $('err').textContent = '';
+    try {
+      const stream = await openCamera();
+      video.srcObject = stream;
+      await video.play();
+      dbgText.textContent = camInfo(stream);
+      // Se il device ha accettato lo stream ma non la risoluzione, prova applyConstraints
+      const track = stream.getVideoTracks()[0];
+      if (track) {
+        const s = track.getSettings?.() || {};
+        if (s.width !== 1280 || s.height !== 768) {
+          try {
+            await track.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 768 } });
+            dbgText.textContent = camInfo(stream);
+          } catch (_) {}
+        }
+      }
+    } catch (e) {
+      $('err').textContent = 'Impossibile usare la webcam: ' + (e.message || e.name) +
+        '. Apri la pagina da https:// o da localhost e consenti l\'accesso alla fotocamera.';
+      return;
+    }
+    $('start').style.display = 'none';
+    try { await document.documentElement.requestFullscreen(); } catch (_) {}
+    requestWakeLock();
+    initAudio();
+    connectWs();
+    running = true;
+    loopId = setInterval(analyze, cfg.intervalMs);
+    startSnow();
+  }
+
+  async function requestWakeLock() {
+    try { wakeLock = await navigator.wakeLock.request('screen'); } catch (_) {}
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && running) {
+      requestWakeLock();
+      connectWs();
+    }
+  });
+
+  function wsUrl() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${proto}//${location.host}/ws`;
+  }
+
+  function setWsStatus(ok, text) {
+    wsBadge.classList.add('show');
+    wsBadge.classList.toggle('ok', !!ok);
+    wsBadge.classList.toggle('ko', !ok);
+    wsBadge.textContent = text;
+  }
+
+  function connectWs() {
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+    clearTimeout(wsTimer);
+    try {
+      ws = new WebSocket(wsUrl());
+    } catch (_) {
+      setWsStatus(false, 'WS errore');
+      wsTimer = setTimeout(connectWs, 2000);
+      return;
+    }
+    setWsStatus(false, 'WS…');
+    ws.addEventListener('open', () => setWsStatus(true, 'WS ok'));
+    ws.addEventListener('close', () => {
+      setWsStatus(false, 'WS offline');
+      wsTimer = setTimeout(connectWs, 1500);
+    });
+    ws.addEventListener('error', () => setWsStatus(false, 'WS errore'));
+    ws.addEventListener('message', (ev) => {
+      let data;
+      try { data = JSON.parse(ev.data); } catch (_) { return; }
+      if (data.type === 'visit') showVisit(data);
+      else if (data.type === 'keyhole_visit') showKeyholeVisit(data);
+      else if (data.type === 'gift') showGift(data);
+    });
+  }
+
+  function setPrompt(title, text) {
+    $('promptTitle').textContent = title;
+    $('promptText').textContent = text;
+  }
+
+  function resetPrompt() {
+    setPrompt(PROMPT_DEFAULT.title, PROMPT_DEFAULT.text);
+  }
+
+  function analyze() {
+    if (!running || giftMode || video.readyState < 2) return;
+    wctx.drawImage(video, 0, 0, cfg.w, cfg.h);
+    const { data } = wctx.getImageData(0, 0, cfg.w, cfg.h);
+    const n = cfg.w * cfg.h;
+    const gray = new Uint8Array(n);
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      gray[i] = (data[p] * 77 + data[p + 1] * 150 + data[p + 2] * 29) >> 8;
+    }
+    if (!prev) { prev = gray; return; }
+
+    let changed = 0;
+    const dimg = debugOn ? dctx.createImageData(cfg.w, cfg.h) : null;
+    for (let i = 0; i < n; i++) {
+      const hit = Math.abs(gray[i] - prev[i]) > cfg.pixelDiff;
+      if (hit) changed++;
+      if (dimg) {
+        const v = hit ? 255 : gray[i] * 0.25;
+        const o = i * 4;
+        dimg.data[o] = v; dimg.data[o+1] = hit ? 60 : v; dimg.data[o+2] = hit ? 60 : v; dimg.data[o+3] = 255;
+      }
+    }
+    for (let i = 0; i < n; i++) prev[i] = (prev[i] * 0.5 + gray[i] * 0.5) | 0;
+
+    const ratio = changed / n;
+    const motion = ratio > cfg.trigger && ratio < cfg.maxChange;
+    streak = motion ? streak + 1 : 0;
+
+    if (dimg) {
+      dctx.putImageData(dimg, 0, 0);
+      dbgText.textContent = `movimento: ${(ratio * 100).toFixed(1)}%\nsoglia: ${(cfg.trigger * 100).toFixed(1)}%`;
+      dbgText.style.whiteSpace = 'pre';
+    }
+    if (streak >= 2) triggerPresence();
+  }
+
+  function triggerPresence() {
+    const now = Date.now();
+    if (!stage.classList.contains('on')) {
+      stage.classList.add('on');
+      stage.classList.remove('gift');
+      resetPrompt();
+      hoho.textContent = 'Ho ho ho!';
+      if (now - lastShow > cfg.cooldownMs) greetArrival();
+      lastShow = now;
+    }
+    if (giftMode) return;
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      stage.classList.remove('on');
+      resetPrompt();
+      lastShow = Date.now();
+    }, cfg.holdMs);
+  }
+
+  function showVisit(data) {
+    if (giftMode) return;
+    clearTimeout(hideTimer);
+    stage.classList.add('on');
+    stage.classList.remove('gift');
+    document.documentElement.style.setProperty('--gift', data.colore || '#d62828');
+    const label = data.label || 'un pacco';
+    setPrompt(
+      `Hai scelto il ${label}!`,
+      'Scrivi il messaggio sul telefono: Babbo Natale è in ascolto.'
+    );
+    hoho.textContent = 'Oh!';
+    if (cfg.audio) {
+      jingle();
+      speak(data.frase || `Oh! Hai scelto il ${label}! Scrivi pure il tuo messaggio!`, 350);
+    }
+    hideTimer = setTimeout(() => {
+      stage.classList.remove('on');
+      resetPrompt();
+      lastShow = Date.now();
+    }, cfg.visitHoldMs);
+  }
+
+  function showKeyholeVisit(data) {
+    if (giftMode) return;
+    clearTimeout(hideTimer);
+    stage.classList.add('on');
+    stage.classList.remove('gift');
+    document.documentElement.style.setProperty('--gift', data.colore || '#2f2f2f');
+    setPrompt(
+      data.prompt_title || 'Pacco speciale: la chiave',
+      data.prompt_text || 'Cerca il buco della serratura sul muro e inquadralo con il telefono.'
+    );
+    hoho.textContent = 'Shhh...';
+    if (cfg.audio) {
+      jingle();
+      speak(
+        data.frase || 'Hai trovato la chiave speciale! Cerca il buco della serratura e guardaci dentro con il telefono.',
+        350
+      );
+    }
+    hideTimer = setTimeout(() => {
+      stage.classList.remove('on');
+      resetPrompt();
+      lastShow = Date.now();
+    }, cfg.visitHoldMs);
+  }
+
+  function showGift(data) {
+    giftMode = true;
+    clearTimeout(hideTimer);
+    stage.classList.add('on', 'gift');
+    document.documentElement.style.setProperty('--gift', data.colore || '#d62828');
+    $('giftTitle').textContent = data.nome ? `Per ${data.nome}!` : 'Un regalo!';
+    $('giftRegalo').textContent = data.regalo
+      ? `Nel ${data.label || 'pacco'} c'è ${data.regalo}.`
+      : (data.frase || '');
+    $('giftMsg').textContent = data.messaggio
+      ? `« ${data.messaggio} »`
+      : '';
+    hoho.textContent = 'Ho ho ho!';
+    speakGift(data);
+    hideTimer = setTimeout(() => {
+      stage.classList.remove('gift');
+      giftMode = false;
+      resetPrompt();
+      hideTimer = setTimeout(() => {
+        stage.classList.remove('on');
+        lastShow = Date.now();
+      }, 4000);
+    }, cfg.giftHoldMs);
+  }
+
+  let actx = null;
+  function initAudio() {
+    try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
+  }
+  function jingle() {
+    if (!actx) return;
+    if (actx.state === 'suspended') actx.resume();
+    const notes = [880, 880, 880, 880, 880, 880, 880, 1046, 698, 784, 880];
+    const times = [0, .25, .5, .75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5];
+    notes.forEach((f, i) => {
+      const t = actx.currentTime + times[i] * 0.6;
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.12, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o.connect(g).connect(actx.destination);
+      o.start(t); o.stop(t + 0.4);
+    });
+  }
+  function speak(text, delay = 400) {
+    if (!cfg.audio) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'it-IT'; u.pitch = 0.45; u.rate = 0.85;
+      setTimeout(() => speechSynthesis.speak(u), delay);
+    } catch (_) {}
+  }
+  function greetArrival() {
+    if (!cfg.audio) return;
+    jingle();
+    speak('Ho ho ho! Buon Natale! Appoggia il telefono su un pacco. E se trovi la chiave, cerca il buco della serratura!');
+  }
+  function speakGift(data) {
+    if (!cfg.audio) return;
+    jingle();
+    speak(data.frase || `Ho ho ho! Un regalo per ${data.nome || 'te'}!`, 500);
+  }
+
+  function startSnow() {
+    const c = $('snow'), ctx = c.getContext('2d');
+    const resize = () => { c.width = innerWidth; c.height = innerHeight; };
+    resize(); addEventListener('resize', resize);
+    const flakes = Array.from({ length: 140 }, () => ({
+      x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+      r: 1 + Math.random() * 3, s: .5 + Math.random() * 1.5, d: Math.random() * Math.PI * 2
+    }));
+    (function frame() {
+      if (stage.classList.contains('on')) {
+        ctx.clearRect(0, 0, c.width, c.height);
+        ctx.fillStyle = 'rgba(255,255,255,.85)';
+        for (const f of flakes) {
+          f.y += f.s; f.d += .02; f.x += Math.sin(f.d) * .6;
+          if (f.y > c.height) { f.y = -5; f.x = Math.random() * c.width; }
+          ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+        }
+      }
+      requestAnimationFrame(frame);
+    })();
+  }
+
+  let debugOn = false;
+  addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (k === 'd') {
+      debugOn = !debugOn;
+      dbg.classList.toggle('show', debugOn);
+      document.body.classList.toggle('menu', debugOn);
+    } else if (k === '+' || k === '=') {
+      cfg.trigger = Math.max(0.003, cfg.trigger * 0.8); flash();
+    } else if (k === '-') {
+      cfg.trigger = Math.min(0.3, cfg.trigger * 1.25); flash();
+    } else if (k === 'm') {
+      cfg.audio = !cfg.audio;
+      dbgText.textContent = 'audio ' + (cfg.audio ? 'on' : 'off');
+    } else if (k === 't') {
+      streak = 2; triggerPresence();
+    } else if (k === 'v') {
+      showVisit({
+        label: 'Pacco rosso',
+        colore: '#c0392b',
+        frase: 'Oh! Hai scelto il pacco rosso! Scrivi pure il tuo messaggio, ci sono!',
+      });
+    } else if (k === 'k') {
+      showKeyholeVisit({
+        colore: '#2f2f2f',
+        prompt_title: 'Pacco speciale: la chiave',
+        prompt_text: 'Trova il buco della serratura sul muro e inquadralo con il telefono.',
+        frase: 'Hai trovato la chiave speciale! Cerca il buco della serratura e guardaci dentro con il telefono.',
+      });
+    } else if (k === 'g') {
+      showGift({
+        nome: 'Ospite',
+        label: 'pacco rosso',
+        colore: '#c0392b',
+        regalo: 'una cioccolata calda e un sorriso',
+        messaggio: 'Buon Natale a tutti!',
+        frase: 'Ho ho ho! Ospite, nel pacco rosso c\'è una cioccolata calda e un sorriso!'
+      });
+    } else if (k === 'escape') {
+      stop();
+    }
+  });
+
+  function flash() {
+    if (!debugOn) {
+      debugOn = true; dbg.classList.add('show');
+      setTimeout(() => { debugOn = false; dbg.classList.remove('show'); }, 2500);
+    }
+  }
+
+  function stop() {
+    running = false; giftMode = false;
+    clearInterval(loopId); clearTimeout(hideTimer); clearTimeout(wsTimer);
+    if (ws) { try { ws.close(); } catch (_) {} ws = null; }
+    if (video.srcObject) video.srcObject.getTracks().forEach(t => t.stop());
+    if (wakeLock) wakeLock.release().catch(() => {});
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    stage.classList.remove('on', 'gift');
+    resetPrompt();
+    prev = null;
+    wsBadge.classList.remove('show');
+    $('start').style.display = 'flex';
+  }
+})();
+</script>
+</body>
+</html>

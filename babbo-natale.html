@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Babbo Natale in arrivo</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; cursor: none; }
+  body.menu { cursor: default; }
+
+  /* Schermata iniziale */
+  #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px; background: #0b1020; z-index: 10; }
+  #start h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.6rem); }
+  #start p { margin: 0; max-width: 520px; opacity: .8; line-height: 1.5; }
+  #start button { font-size: 1.2rem; padding: 14px 32px; border: 0; border-radius: 999px; background: #d62828; color: #fff; cursor: pointer; }
+  #start button:hover { background: #e63946; }
+  #err { color: #ff8a8a; min-height: 1.4em; }
+
+  /* Scena */
+  #stage { position: fixed; inset: 0; background: #000; display: flex; align-items: flex-end; justify-content: center; }
+  #santaWrap { position: relative; height: 92vh; aspect-ratio: 4 / 5; transform: translateY(110%); transition: transform .9s cubic-bezier(.2,.9,.25,1.1); will-change: transform; }
+  #stage.on #santaWrap { transform: translateY(0); }
+  #santaWrap svg { width: 100%; height: 100%; display: block; }
+  #hoho { position: absolute; top: 4vh; left: 50%; transform: translateX(-50%) scale(.6); opacity: 0; font-size: clamp(2rem, 7vw, 5rem); font-weight: 800; color: #fff; text-shadow: 0 0 20px #d62828, 0 4px 0 #8d0801; white-space: nowrap; transition: .5s .5s; }
+  #stage.on #hoho { opacity: 1; transform: translateX(-50%) scale(1); }
+  #stage.on .arm { animation: wave 1s ease-in-out infinite alternate; transform-origin: 340px 330px; }
+  @keyframes wave { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
+  #snow { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .8s; }
+  #stage.on #snow { opacity: 1; }
+
+  /* Debug */
+  #debug { position: fixed; right: 12px; bottom: 12px; z-index: 5; display: none; background: rgba(0,0,0,.75); border: 1px solid #444; padding: 8px; border-radius: 8px; font: 12px/1.4 monospace; }
+  #debug.show { display: block; }
+  #debug canvas { display: block; width: 160px; height: 120px; margin-bottom: 6px; background: #111; }
+  video { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<div id="start">
+  <h1>🎅 Babbo Natale in arrivo</h1>
+  <p>Premi Avvia e consenti l'accesso alla webcam. Lo schermo diventa nero; quando qualcuno passa davanti alla telecamera compare Babbo Natale.</p>
+  <button id="go">Avvia</button>
+  <div id="err"></div>
+  <p style="font-size:.85rem;opacity:.6">Tasti: <b>D</b> debug · <b>+ / −</b> sensibilità · <b>M</b> audio on/off · <b>T</b> prova Babbo Natale · <b>Esc</b> esci</p>
+</div>
+
+<div id="stage">
+  <canvas id="snow"></canvas>
+  <div id="santaWrap">
+    <div id="hoho">Ho ho ho! 🎄</div>
+    <svg viewBox="0 0 400 500" xmlns="http://www.w3.org/2000/svg" aria-label="Babbo Natale">
+      <!-- corpo -->
+      <path d="M70 500 C70 390 120 330 200 330 C280 330 330 390 330 500 Z" fill="#d62828"/>
+      <rect x="70" y="440" width="260" height="22" fill="#111" opacity=".85"/>
+      <rect x="180" y="436" width="40" height="30" rx="4" fill="#f2c94c" stroke="#b8901f" stroke-width="3"/>
+      <path d="M185 332 L215 332 L215 500 L185 500 Z" fill="#fff" opacity=".0"/>
+      <!-- braccio che saluta -->
+      <g class="arm">
+        <path d="M320 350 C360 330 380 290 372 250 L340 256 C346 285 334 310 304 330 Z" fill="#d62828"/>
+        <circle cx="358" cy="246" r="22" fill="#fff"/>
+        <circle cx="358" cy="246" r="16" fill="#f5cba7"/>
+      </g>
+      <!-- barba -->
+      <path d="M95 215 C85 330 150 400 200 400 C250 400 315 330 305 215 Z" fill="#fff"/>
+      <!-- faccia -->
+      <ellipse cx="200" cy="195" rx="78" ry="82" fill="#f5cba7"/>
+      <!-- barba laterale sopra la faccia -->
+      <path d="M122 200 C130 260 160 270 200 270 C240 270 270 260 278 200 C260 235 235 245 200 245 C165 245 140 235 122 200 Z" fill="#fff"/>
+      <!-- baffi -->
+      <path d="M200 238 C180 220 150 228 148 244 C165 252 190 250 200 238 Z" fill="#fff"/>
+      <path d="M200 238 C220 220 250 228 252 244 C235 252 210 250 200 238 Z" fill="#fff"/>
+      <!-- naso, guance -->
+      <circle cx="200" cy="218" r="14" fill="#e9967a"/>
+      <circle cx="152" cy="212" r="12" fill="#ef8b8b" opacity=".55"/>
+      <circle cx="248" cy="212" r="12" fill="#ef8b8b" opacity=".55"/>
+      <!-- occhi e sopracciglia -->
+      <circle cx="170" cy="178" r="6" fill="#222"/>
+      <circle cx="230" cy="178" r="6" fill="#222"/>
+      <path d="M150 160 Q170 148 190 160" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <path d="M210 160 Q230 148 250 160" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <!-- bocca -->
+      <path d="M182 262 Q200 282 218 262 Q200 270 182 262 Z" fill="#8d0801"/>
+      <!-- cappello -->
+      <path d="M110 135 C110 60 160 20 215 30 C290 42 300 100 290 135 Z" fill="#d62828"/>
+      <rect x="100" y="118" width="200" height="38" rx="19" fill="#fff"/>
+      <circle cx="262" cy="30" r="24" fill="#fff"/>
+      <path d="M290 100 C318 70 300 40 262 30" stroke="#d62828" stroke-width="26" fill="none" stroke-linecap="round" opacity="0"/>
+    </svg>
+  </div>
+</div>
+
+<div id="debug">
+  <canvas id="dbgCanvas" width="64" height="48"></canvas>
+  <div id="dbgText"></div>
+</div>
+
+<video id="cam" playsinline muted></video>
+
+<script>
+(() => {
+  // ---------- Impostazioni ----------
+  const cfg = {
+    w: 64, h: 48,          // risoluzione di analisi
+    pixelDiff: 28,         // differenza minima di luminosità per considerare un pixel "cambiato"
+    trigger: 0.02,         // frazione di pixel cambiati per attivare (2%)
+    maxChange: 0.65,       // oltre questo valore è un cambio di luce globale, si ignora
+    holdMs: 9000,          // quanto resta visibile dopo l'ultimo movimento
+    cooldownMs: 4000,      // pausa prima di poter ripetere voce/suono
+    intervalMs: 100,       // analisi ogni 100 ms
+    audio: true,
+  };
+
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), video = $('cam');
+  const dbg = $('debug'), dbgCanvas = $('dbgCanvas'), dbgText = $('dbgText');
+  const dctx = dbgCanvas.getContext('2d');
+
+  const work = document.createElement('canvas');
+  work.width = cfg.w; work.height = cfg.h;
+  const wctx = work.getContext('2d', { willReadFrequently: true });
+
+  let prev = null, streak = 0, hideTimer = null, lastShow = 0, running = false, wakeLock = null, loopId = null;
+
+  // ---------- Avvio ----------
+  $('go').addEventListener('click', start);
+
+  async function start() {
+    $('err').textContent = '';
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false
+      });
+      video.srcObject = stream;
+      await video.play();
+    } catch (e) {
+      $('err').textContent = 'Impossibile usare la webcam: ' + (e.message || e.name) +
+        '. Apri la pagina da https:// o da localhost e consenti l\'accesso alla fotocamera.';
+      return;
+    }
+    $('start').style.display = 'none';
+    try { await document.documentElement.requestFullscreen(); } catch (_) {}
+    requestWakeLock();
+    initAudio();
+    running = true;
+    loopId = setInterval(analyze, cfg.intervalMs);
+    startSnow();
+  }
+
+  async function requestWakeLock() {
+    try { wakeLock = await navigator.wakeLock.request('screen'); } catch (_) {}
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && running) requestWakeLock();
+  });
+
+  // ---------- Rilevamento movimento ----------
+  function analyze() {
+    if (!running || video.readyState < 2) return;
+    wctx.drawImage(video, 0, 0, cfg.w, cfg.h);
+    const { data } = wctx.getImageData(0, 0, cfg.w, cfg.h);
+    const n = cfg.w * cfg.h;
+    const gray = new Uint8Array(n);
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      gray[i] = (data[p] * 77 + data[p + 1] * 150 + data[p + 2] * 29) >> 8;
+    }
+    if (!prev) { prev = gray; return; }
+
+    let changed = 0;
+    const dimg = debugOn ? dctx.createImageData(cfg.w, cfg.h) : null;
+    for (let i = 0; i < n; i++) {
+      const hit = Math.abs(gray[i] - prev[i]) > cfg.pixelDiff;
+      if (hit) changed++;
+      if (dimg) { const v = hit ? 255 : gray[i] * 0.25; const o = i * 4; dimg.data[o] = v; dimg.data[o+1] = hit ? 60 : v; dimg.data[o+2] = hit ? 60 : v; dimg.data[o+3] = 255; }
+    }
+    // sfondo che si aggiorna lentamente: confronta con il frame precedente mescolato
+    for (let i = 0; i < n; i++) prev[i] = (prev[i] * 0.5 + gray[i] * 0.5) | 0;
+
+    const ratio = changed / n;
+    const motion = ratio > cfg.trigger && ratio < cfg.maxChange;
+    streak = motion ? streak + 1 : 0;
+
+    if (dimg) {
+      dctx.putImageData(dimg, 0, 0);
+      dbgText.textContent = `movimento: ${(ratio * 100).toFixed(1)}%\nsoglia: ${(cfg.trigger * 100).toFixed(1)}%`;
+      dbgText.style.whiteSpace = 'pre';
+    }
+    if (streak >= 2) trigger();
+  }
+
+  // ---------- Babbo Natale ----------
+  function trigger() {
+    const now = Date.now();
+    if (!stage.classList.contains('on')) {
+      stage.classList.add('on');
+      if (now - lastShow > cfg.cooldownMs) { greet(); }
+      lastShow = now;
+    }
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => { stage.classList.remove('on'); lastShow = Date.now(); }, cfg.holdMs);
+  }
+
+  // ---------- Audio ----------
+  let actx = null;
+  function initAudio() {
+    try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
+  }
+  function jingle() {
+    if (!actx) return;
+    if (actx.state === 'suspended') actx.resume();
+    // campanelle semplici (note ripetute)
+    const notes = [880, 880, 880, 880, 880, 880, 880, 1046, 698, 784, 880];
+    const times = [0, .25, .5, .75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5];
+    notes.forEach((f, i) => {
+      const t = actx.currentTime + times[i] * 0.6;
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.12, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o.connect(g).connect(actx.destination);
+      o.start(t); o.stop(t + 0.4);
+    });
+  }
+  function greet() {
+    if (!cfg.audio) return;
+    jingle();
+    try {
+      const u = new SpeechSynthesisUtterance('Ho ho ho! Buon Natale!');
+      u.lang = 'it-IT'; u.pitch = 0.4; u.rate = 0.8;
+      setTimeout(() => speechSynthesis.speak(u), 400);
+    } catch (_) {}
+  }
+
+  // ---------- Neve ----------
+  function startSnow() {
+    const c = $('snow'), ctx = c.getContext('2d');
+    const resize = () => { c.width = innerWidth; c.height = innerHeight; };
+    resize(); addEventListener('resize', resize);
+    const flakes = Array.from({ length: 140 }, () => ({
+      x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+      r: 1 + Math.random() * 3, s: .5 + Math.random() * 1.5, d: Math.random() * Math.PI * 2
+    }));
+    (function frame() {
+      if (stage.classList.contains('on')) {
+        ctx.clearRect(0, 0, c.width, c.height);
+        ctx.fillStyle = 'rgba(255,255,255,.85)';
+        for (const f of flakes) {
+          f.y += f.s; f.d += .02; f.x += Math.sin(f.d) * .6;
+          if (f.y > c.height) { f.y = -5; f.x = Math.random() * c.width; }
+          ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+        }
+      }
+      requestAnimationFrame(frame);
+    })();
+  }
+
+  // ---------- Tasti ----------
+  let debugOn = false;
+  addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (k === 'd') { debugOn = !debugOn; dbg.classList.toggle('show', debugOn); document.body.classList.toggle('menu', debugOn); }
+    else if (k === '+' || k === '=') { cfg.trigger = Math.max(0.003, cfg.trigger * 0.8); flash(); }
+    else if (k === '-') { cfg.trigger = Math.min(0.3, cfg.trigger * 1.25); flash(); }
+    else if (k === 'm') { cfg.audio = !cfg.audio; dbgText.textContent = 'audio ' + (cfg.audio ? 'on' : 'off'); }
+    else if (k === 't') { streak = 2; trigger(); }
+    else if (k === 'escape') { stop(); }
+  });
+  function flash() { if (!debugOn) { debugOn = true; dbg.classList.add('show'); setTimeout(() => { debugOn = false; dbg.classList.remove('show'); }, 2500); } }
+
+  function stop() {
+    running = false; clearInterval(loopId);
+    if (video.srcObject) video.srcObject.getTracks().forEach(t => t.stop());
+    if (wakeLock) wakeLock.release().catch(() => {});
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    stage.classList.remove('on');
+    prev = null;
+    $('start').style.display = 'flex';
+  }
+})();
+</script>
+</body>
+</html>

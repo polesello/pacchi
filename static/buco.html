@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Spia dal buco</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
+canvas{width:100%;height:100%;object-fit:cover;display:block}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#000;padding:24px;text-align:center}
+button{font-size:20px;padding:14px 28px;border:0;border-radius:30px}
+#msg{position:fixed;left:16px;right:16px;bottom:24px;text-align:center;text-shadow:0 1px 4px #000}
+</style></head><body>
+<canvas id="out"></canvas><div id="msg"></div>
+<div id="start"><p>Inquadra il buco della serratura sul muro.</p><button id="go">Sbircia</button></div>
+<video id="cam" playsinline muted hidden></video>
+<video id="film" src="/static/video.mp4" playsinline loop preload="auto" hidden></video>
+<script>
+// DETECT-START
+function inKeyhole(x,y){ // x 0..100, y 0..180
+  if((x-50)**2+(y-50)**2<=2500) return true;
+  return y>=94 && y<=180 && Math.abs(x-50)<=22+(y-95)/85*18;
+}
+function otsu(g){const h=new Array(256).fill(0);for(const v of g)h[v]++;let s=0;for(let i=0;i<256;i++)s+=i*h[i];
+  let wb=0,sb=0,best=0,t=80;for(let i=0;i<256;i++){wb+=h[i];if(!wb)continue;const wf=g.length-wb;if(!wf)break;sb+=i*h[i];
+  const d=wb*wf*(sb/wb-(s-sb)/wf)**2;if(d>best){best=d;t=i}}return t}
+function score(px,W){
+  let n=px.length,mx=0,my=0;for(const p of px){mx+=p%W;my+=p/W|0}mx/=n;my/=n;
+  let a=0,b=0,c=0;for(const p of px){const x=p%W-mx,y=(p/W|0)-my;a+=x*x;b+=y*y;c+=x*y}
+  const ang=0.5*Math.atan2(2*c,b-a); // inclinazione rispetto alla verticale
+  if(Math.abs(ang)>0.7)return 0;
+  const co=Math.cos(ang),si=Math.sin(ang),pts=px.map(p=>{const x=p%W-mx,y=(p/W|0)-my;return[x*co-y*si,x*si+y*co]});
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[x,y]of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  const w=x1-x0+1,h=y1-y0+1;if(h/w<1.2||h/w>2.6)return 0;
+  const GW=20,GH=36,cnt=new Float32Array(GW*GH);
+  for(const[x,y]of pts)cnt[Math.min(GH-1,(y-y0)/h*GH|0)*GW+Math.min(GW-1,(x-x0)/w*GW|0)]++;
+  const cell=w*h/(GW*GH);let i=0,u=0;
+  for(let r=0;r<GH;r++)for(let q=0;q<GW;q++){const f=Math.min(1,cnt[r*GW+q]/cell),t=inKeyhole((q+.5)*5,(r+.5)*5)?1:0;i+=Math.min(f,t);u+=Math.max(f,t)}
+  return i/u;
+}
+function detect(g,W,H){
+  const o=otsu(g);let best=null;
+  for(const t of [o,o*0.7,55]){
+    const seen=new Uint8Array(W*H);
+    for(let s=0;s<W*H;s++){
+      if(seen[s]||g[s]>t)continue;
+      const st=[s],px=[];seen[s]=1;let edge=false;
+      while(st.length){const p=st.pop(),x=p%W,y=p/W|0;px.push(p);
+        if(!x||!y||x==W-1||y==H-1)edge=true;
+        for(const q of [x?p-1:-1,x<W-1?p+1:-1,p-W,p+W])if(q>=0&&q<W*H&&!seen[q]&&g[q]<=t){seen[q]=1;st.push(q)}}
+      if(edge||px.length<150)continue;
+      const sc=score(px,W);if(sc>0.78&&(!best||sc>best.sc))best={sc,px};
+    }
+  }
+  return best;
+}
+// DETECT-END
+const $=id=>document.getElementById(id),cam=$('cam'),film=$('film'),out=$('out'),ctx=out.getContext('2d');
+const mk=()=>document.createElement('canvas'),small=mk(),sctx=small.getContext('2d',{willReadFrequently:true}),mask=mk(),layer=mk(),lctx=layer.getContext('2d');
+let last=null,lastT=0;
+let audioHint=false;
+$('go').onclick=async()=>{
+  film.muted=false;
+  film.volume=1;
+  try{
+    await film.play();
+  }catch(_){
+    audioHint=true;
+    $('msg').textContent='Tocca una volta lo schermo per attivare l’audio del video.';
+    film.muted=true;
+    film.play().catch(()=>{});
+  }
+  try{
+    cam.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false});
+    await cam.play();
+  }catch(e){$('start').querySelector('p').textContent='Fotocamera non disponibile: apri la pagina in https e consenti l\'accesso.';return}
+  $('start').remove();requestAnimationFrame(loop);
+};
+addEventListener('pointerdown',async()=>{
+  if(!audioHint) return;
+  try{
+    film.muted=false;
+    film.volume=1;
+    await film.play();
+    audioHint=false;
+    $('msg').textContent='';
+  }catch(_){}
+});
+function loop(now){
+  const W=cam.videoWidth,H=cam.videoHeight;
+  if(W){
+    if(out.width!==W||out.height!==H){out.width=layer.width=W;out.height=layer.height=H}
+    const w=240,h=Math.round(240*H/W);if(small.width!==w||small.height!==h){small.width=mask.width=w;small.height=mask.height=h;last=null}
+    sctx.drawImage(cam,0,0,w,h);const d=sctx.getImageData(0,0,w,h).data,g=new Uint8Array(w*h);
+    for(let i=0;i<g.length;i++)g[i]=(d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10;
+    const found=detect(g,w,h);
+    if(found){
+      const im=new ImageData(w,h);let x0=w,x1=0,y0=h,y1=0;
+      for(const p of found.px){im.data[p*4+3]=255;const x=p%w,y=p/w|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+      mask.getContext('2d').putImageData(im,0,0);
+      const k=W/w;last={x:x0*k,y:y0*k,w:(x1-x0+1)*k,h:(y1-y0+1)*k};lastT=now;
+    }
+    ctx.drawImage(cam,0,0,W,H);
+    const visible=last&&now-lastT<300;
+    if(visible){
+      lctx.globalCompositeOperation='source-over';lctx.clearRect(0,0,W,H);lctx.drawImage(mask,0,0,W,H);
+      lctx.globalCompositeOperation='source-in';
+      if(film.videoWidth){
+        const s=Math.max(last.w/film.videoWidth,last.h/film.videoHeight),fw=film.videoWidth*s,fh=film.videoHeight*s;
+        lctx.drawImage(film,last.x+(last.w-fw)/2,last.y+(last.h-fh)/2,fw,fh);
+      }else{lctx.fillStyle=`hsl(${now/20%360} 70% 45%)`;lctx.fillRect(0,0,W,H)}
+      ctx.drawImage(layer,0,0);
+    }
+    $('msg').textContent=visible?'':'Cerca il buco della serratura…';
+  }
+  requestAnimationFrame(loop);
+}
+</script></body></html>

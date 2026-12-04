@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a0f12">
+<title>{{PACCO_LABEL}} — Messaggio a Babbo Natale</title>
+<style>
+  :root {
+    --pacco: {{PACCO_COLORE}};
+    --bg0: #140a0c;
+    --bg1: #2a1218;
+    --ink: #fff8f0;
+    --muted: rgba(255, 248, 240, .72);
+    --gold: #e8c36a;
+    --line: rgba(255, 248, 240, .18);
+    --ok: #7dcea0;
+    --err: #ff8a8a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(ellipse at 20% -10%, color-mix(in srgb, var(--pacco) 55%, transparent), transparent 50%),
+      radial-gradient(ellipse at 90% 10%, rgba(232, 195, 106, .18), transparent 40%),
+      linear-gradient(165deg, var(--bg1), var(--bg0) 55%, #0a0708);
+    min-height: 100dvh;
+    padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(1.5rem, env(safe-area-inset-bottom));
+  }
+
+  main {
+    width: min(28rem, 100%);
+    margin-inline: auto;
+  }
+
+  .ribbon {
+    display: flex; align-items: center; gap: .75rem;
+    margin-block-end: 1.4rem;
+  }
+  .swatch {
+    width: 2.75rem; height: 2.75rem; border-radius: .7rem;
+    background: var(--pacco);
+    box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--gold) 70%, white);
+    flex-shrink: 0;
+  }
+  .eyebrow {
+    margin: 0; font-size: .8rem; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--gold); opacity: .95;
+  }
+  h1 {
+    margin: .15rem 0 0;
+    font-size: clamp(1.45rem, 5.5vw, 1.85rem);
+    line-height: 1.15; font-weight: 750;
+  }
+  .lead {
+    margin: 0 0 1.4rem;
+    color: var(--muted); line-height: 1.45;
+    font-size: 1.02rem;
+  }
+
+  form {
+    display: flex; flex-direction: column; gap: 1.15rem;
+  }
+  .field {
+    display: flex; flex-direction: column; align-items: flex-start;
+    gap: .3rem;
+  }
+  label {
+    font-weight: 600; font-size: .95rem;
+  }
+  .req { color: var(--gold); }
+  .hint {
+    font-size: .85rem; color: var(--muted); line-height: 1.35;
+  }
+  input, textarea {
+    width: 100%;
+    font: inherit;
+    font-size: max(1rem, 1em);
+    color: var(--ink);
+    background: rgba(255,255,255,.06);
+    border: 1px solid var(--line);
+    border-radius: .85rem;
+    padding: .85rem 1rem;
+    min-height: 48px;
+  }
+  textarea {
+    min-height: 7.5rem;
+    resize: vertical;
+    line-height: 1.4;
+  }
+  input:focus-visible, textarea:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--gold) 80%, white);
+    outline-offset: 2px;
+  }
+  input:user-invalid, textarea:user-invalid {
+    border-color: var(--err);
+  }
+  .error {
+    color: var(--err); font-size: .88rem; min-height: 1.2em;
+  }
+
+  button[type="submit"] {
+    appearance: none; border: 0; cursor: pointer;
+    font: inherit; font-weight: 700; font-size: 1.05rem;
+    min-height: 52px; padding: .9rem 1.2rem;
+    border-radius: 999px;
+    color: #1a0a0c;
+    background: linear-gradient(180deg, #f0d27a, var(--gold));
+    box-shadow: 0 10px 28px rgba(0,0,0,.28);
+  }
+  button[type="submit"]:hover { filter: brightness(1.05); }
+  button[type="submit"]:disabled {
+    opacity: .65; cursor: wait;
+  }
+
+  #done {
+    display: none;
+    text-align: center;
+    padding: 1.5rem 0 0;
+  }
+  #done.show { display: block; }
+  #done h2 {
+    margin: 0 0 .5rem;
+    font-size: 1.5rem; color: var(--ok);
+  }
+  #done p {
+    margin: 0; color: var(--muted); line-height: 1.45;
+  }
+  #formWrap.hide { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <div class="ribbon">
+    <div class="swatch" aria-hidden="true"></div>
+    <div>
+      <p class="eyebrow">Tag NFC</p>
+      <h1 id="title">{{PACCO_LABEL}}</h1>
+    </div>
+  </div>
+
+  <div id="formWrap">
+    <p class="lead">Scrivi un messaggio: Babbo Natale sul tablet lo riceverà all’istante e svelerà il regalo di questo pacco.</p>
+
+    <form id="msgForm" action="/api/messaggio" method="post" aria-labelledby="title" novalidate>
+      <input type="hidden" name="pacco_id" id="pacco_id" value="{{PACCO_ID}}">
+
+      <div class="field">
+        <label for="nome">Il tuo nome <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="nome" name="nome" type="text" required maxlength="80"
+          autocomplete="nickname" enterkeyhint="next"
+          aria-describedby="nome-help nome-err">
+        <span id="nome-help" class="hint">Come vuoi che Babbo Natale ti chiami.</span>
+        <span id="nome-err" class="error" role="alert" aria-live="polite"></span>
+      </div>
+
+      <div class="field">
+        <label for="messaggio">Messaggio</label>
+        <textarea
+          id="messaggio" name="messaggio" maxlength="500" rows="4"
+          enterkeyhint="send"
+          aria-describedby="msg-help"></textarea>
+        <span id="msg-help" class="hint">Opzionale, massimo 500 caratteri.</span>
+      </div>
+
+      <div id="form-err" class="error" role="alert" aria-live="assertive"></div>
+      <button type="submit" id="submit">Invia a Babbo Natale</button>
+    </form>
+  </div>
+
+  <div id="done">
+    <h2>Messaggio inviato</h2>
+    <p id="doneText">Guarda il tablet: Babbo Natale sta aprendo il tuo pacco.</p>
+  </div>
+</main>
+
+<script>
+(() => {
+  const form = document.getElementById('msgForm');
+  const nome = document.getElementById('nome');
+  const nomeErr = document.getElementById('nome-err');
+  const formErr = document.getElementById('form-err');
+  const submit = document.getElementById('submit');
+  const formWrap = document.getElementById('formWrap');
+  const done = document.getElementById('done');
+  const doneText = document.getElementById('doneText');
+
+  nome.addEventListener('input', () => {
+    nome.setCustomValidity('');
+    nomeErr.textContent = '';
+    nome.removeAttribute('aria-invalid');
+  });
+
+  nome.addEventListener('invalid', () => {
+    nome.setCustomValidity('Scrivi il tuo nome.');
+    nomeErr.textContent = 'Scrivi il tuo nome.';
+    nome.setAttribute('aria-invalid', 'true');
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    formErr.textContent = '';
+
+    if (!form.reportValidity()) {
+      nome.focus();
+      return;
+    }
+
+    const payload = {
+      pacco_id: document.getElementById('pacco_id').value,
+      nome: nome.value.trim(),
+      messaggio: document.getElementById('messaggio').value.trim(),
+    };
+
+    submit.disabled = true;
+    submit.textContent = 'Invio…';
+
+    try {
+      const res = await fetch('/api/messaggio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const detail = data.detail;
+        const msg = Array.isArray(detail)
+          ? detail.map(d => d.msg || JSON.stringify(d)).join(' · ')
+          : (detail || data.message || 'Invio non riuscito');
+        throw new Error(typeof msg === 'string' ? msg : 'Invio non riuscito');
+      }
+      formWrap.classList.add('hide');
+      done.classList.add('show');
+      if (data.regalo) {
+        doneText.textContent = `Babbo Natale ha ricevuto il messaggio. Nel pacco c’è ${data.regalo}. Guarda il tablet!`;
+      }
+    } catch (err) {
+      formErr.textContent = err.message || 'Errore di rete. Riprova.';
+      submit.disabled = false;
+      submit.textContent = 'Invia a Babbo Natale';
+    }
+  });
+})();
+</script>
+</body>
+</html>

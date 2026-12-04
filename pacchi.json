@@ -1,0 +1,42 @@
+[
+  {
+    "id": "rosso",
+    "label": "Pacco rosso",
+    "colore": "#c0392b",
+    "regalo": "una cioccolata calda e un sorriso",
+    "frase_visita": "Oh! Hai scelto il pacco rosso! Scrivi pure il tuo messaggio, ci sono!",
+    "frase": "Ho ho ho! {nome}, nel pacco rosso c'è {regalo}!"
+  },
+  {
+    "id": "verde",
+    "label": "Pacco verde",
+    "colore": "#1e7a46",
+    "regalo": "un augurio speciale e un buon anno",
+    "frase_visita": "Oh! Il pacco verde! Bene, lascia pure il tuo messaggio!",
+    "frase": "Ho ho ho! {nome}, dal pacco verde ti porto {regalo}!"
+  },
+  {
+    "id": "oro",
+    "label": "Pacco dorato",
+    "colore": "#c9a227",
+    "regalo": "un pensiero di Natale tutto per te",
+    "frase_visita": "Il pacco dorato! Scrivi il tuo messaggio, sto ascoltando!",
+    "frase": "Ho ho ho! {nome}, il pacco dorato nasconde {regalo}!"
+  },
+  {
+    "id": "blu",
+    "label": "Pacco blu",
+    "colore": "#1f4e79",
+    "regalo": "un momento di magia natalizia",
+    "frase_visita": "Ah, il pacco blu! Digita pure il messaggio, arrivo subito!",
+    "frase": "Ho ho ho! {nome}, nel pacco blu trovo {regalo}!"
+  },
+  {
+    "id": "chiave",
+    "label": "Pacco chiave",
+    "colore": "#2f2f2f",
+    "regalo": "la porta del mistero",
+    "frase_visita": "Oh! Hai trovato la chiave speciale! Cerca il buco della serratura sul muro e inquadralo con il telefono!",
+    "frase": "Ho ho ho! {nome}, la chiave ti apre {regalo}!"
+  }
+]
