@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 .DS_Store
 messaggi.jsonl
+static/video.mp4

@@ -56,33 +56,59 @@ function detect(g,W,H){
 const $=id=>document.getElementById(id),cam=$('cam'),film=$('film'),out=$('out'),ctx=out.getContext('2d');
 const mk=()=>document.createElement('canvas'),small=mk(),sctx=small.getContext('2d',{willReadFrequently:true}),mask=mk(),layer=mk(),lctx=layer.getContext('2d');
 let last=null,lastT=0;
-let audioHint=false;
-$('go').onclick=async()=>{
+let audioUnlocked=false, audioHint=false, wasVisible=false;
+
+async function unlockAudio(){
   film.muted=false;
   film.volume=1;
   try{
     await film.play();
+    film.pause();
+    film.currentTime=0;
+    audioUnlocked=true;
+    audioHint=false;
   }catch(_){
+    audioUnlocked=false;
     audioHint=true;
-    $('msg').textContent='Tocca una volta lo schermo per attivare l’audio del video.';
+  }
+}
+
+async function startFilm(){
+  film.muted=!audioUnlocked;
+  film.volume=1;
+  try{
+    await film.play();
+    if(audioUnlocked) audioHint=false;
+  }catch(_){
     film.muted=true;
     film.play().catch(()=>{});
+    audioHint=true;
   }
+}
+
+function stopFilm(){
+  if(!film.paused) film.pause();
+}
+
+$('go').onclick=async()=>{
+  await unlockAudio();
   try{
     cam.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false});
     await cam.play();
   }catch(e){$('start').querySelector('p').textContent='Fotocamera non disponibile: apri la pagina in https e consenti l\'accesso.';return}
-  $('start').remove();requestAnimationFrame(loop);
+  $('start').remove();
+  $('msg').textContent=audioHint
+    ? 'Tocca lo schermo per attivare l’audio, poi inquadra il buco.'
+    : 'Cerca il buco della serratura…';
+  requestAnimationFrame(loop);
 };
 addEventListener('pointerdown',async()=>{
   if(!audioHint) return;
-  try{
-    film.muted=false;
-    film.volume=1;
-    await film.play();
-    audioHint=false;
-    $('msg').textContent='';
-  }catch(_){}
+  await unlockAudio();
+  if(audioUnlocked){
+    $('msg').textContent=wasVisible?'':'Cerca il buco della serratura…';
+    if(wasVisible) startFilm();
+  }
 });
 function loop(now){
   const W=cam.videoWidth,H=cam.videoHeight;
@@ -101,6 +127,7 @@ function loop(now){
     ctx.drawImage(cam,0,0,W,H);
     const visible=last&&now-lastT<300;
     if(visible){
+      if(!wasVisible) startFilm();
       lctx.globalCompositeOperation='source-over';lctx.clearRect(0,0,W,H);lctx.drawImage(mask,0,0,W,H);
       lctx.globalCompositeOperation='source-in';
       if(film.videoWidth){
@@ -108,8 +135,15 @@ function loop(now){
         lctx.drawImage(film,last.x+(last.w-fw)/2,last.y+(last.h-fh)/2,fw,fh);
       }else{lctx.fillStyle=`hsl(${now/20%360} 70% 45%)`;lctx.fillRect(0,0,W,H)}
       ctx.drawImage(layer,0,0);
+    }else if(wasVisible){
+      stopFilm();
     }
-    $('msg').textContent=visible?'':'Cerca il buco della serratura…';
+    wasVisible=!!visible;
+    if(audioHint){
+      $('msg').textContent='Tocca lo schermo per attivare l’audio'+(visible?' del video.':', poi inquadra il buco.');
+    }else{
+      $('msg').textContent=visible?'':'Cerca il buco della serratura…';
+    }
   }
   requestAnimationFrame(loop);
 }
