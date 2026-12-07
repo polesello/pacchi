@@ -14,20 +14,41 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+import re
+import secrets
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi import (
+    Depends,
+    FastAPI,
+    File,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+    WebSocket,
+    WebSocketDisconnect,
+)
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
 PACCHI_PATH = ROOT / "pacchi.json"
+PACCHI_TMP_PATH = ROOT / "pacchi.json.tmp"
 MESSAGGI_PATH = ROOT / "messaggi.jsonl"
+VIDEO_PATH = STATIC / "video.mp4"
+VIDEO_TMP_PATH = STATIC / "video.mp4.uploading"
+MAX_VIDEO_BYTES = 100 * 1024 * 1024  # 100 MB
+ADMIN_TOKEN = os.environ.get("BABBO_ADMIN_TOKEN", "natale")
+PACCO_ID_RE = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
+COLORE_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("babbo")
@@ -38,10 +59,69 @@ def load_pacchi() -> dict[str, dict[str, Any]]:
     return {p["id"]: p for p in data}
 
 
+def pacchi_list() -> list[dict[str, Any]]:
+    return list(pacchi.values())
+
+
+def save_pacchi(items: list[dict[str, Any]]) -> None:
+    payload = json.dumps(items, ensure_ascii=False, indent=2) + "\n"
+    PACCHI_TMP_PATH.write_text(payload, encoding="utf-8")
+    PACCHI_TMP_PATH.replace(PACCHI_PATH)
+
+
+async def apply_pacchi(items: list[dict[str, Any]]) -> None:
+    """Scrive su disco, aggiorna memoria e avvisa i tablet."""
+    global pacchi
+    save_pacchi(items)
+    pacchi = {p["id"]: p for p in items}
+    await hub.broadcast({"type": "hello", "pacchi": list(pacchi.keys())})
+    log.info("pacchi aggiornati (%d): %s", len(pacchi), ", ".join(pacchi))
+
+
 class MessageIn(BaseModel):
     pacco_id: str = Field(min_length=1, max_length=64)
     nome: str = Field(min_length=1, max_length=80)
     messaggio: str = Field(default="", max_length=500)
+
+
+class PaccoIn(BaseModel):
+    id: str = Field(min_length=1, max_length=32)
+    label: str = Field(min_length=1, max_length=80)
+    colore: str = Field(default="#c0392b", max_length=7)
+    regalo: str = Field(min_length=1, max_length=200)
+    frase_visita: str = Field(default="", max_length=400)
+    frase: str = Field(min_length=1, max_length=400)
+
+    @field_validator("id")
+    @classmethod
+    def validate_id(cls, value: str) -> str:
+        v = value.strip().lower()
+        if not PACCO_ID_RE.match(v):
+            raise ValueError("id: solo a-z, 0-9, _ e - (inizia con una lettera)")
+        return v
+
+    @field_validator("colore")
+    @classmethod
+    def validate_colore(cls, value: str) -> str:
+        v = value.strip()
+        if not COLORE_RE.match(v):
+            raise ValueError("colore: usa il formato #RRGGBB")
+        return v.lower()
+
+    @field_validator("label", "regalo", "frase_visita", "frase")
+    @classmethod
+    def strip_text(cls, value: str) -> str:
+        return value.strip()
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "label": self.label,
+            "colore": self.colore,
+            "regalo": self.regalo,
+            "frase_visita": self.frase_visita,
+            "frase": self.frase,
+        }
 
 
 class TabletHub:
@@ -117,7 +197,12 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 @app.get("/")
 async def root():
-    return {"ok": True, "tablet": "/tablet", "pacchi": [f"/pacco/{pid}" for pid in pacchi]}
+    return {
+        "ok": True,
+        "tablet": "/tablet",
+        "gestione": "/gestione",
+        "pacchi": [f"/pacco/{pid}" for pid in pacchi],
+    }
 
 
 @app.get("/tablet")
@@ -134,6 +219,130 @@ async def buco_page():
     if not path.exists():
         raise HTTPException(404, "buco.html mancante")
     return FileResponse(path)
+
+
+@app.get("/gestione")
+async def gestione_page():
+    path = STATIC / "gestione.html"
+    if not path.exists():
+        raise HTTPException(404, "gestione.html mancante")
+    return FileResponse(path)
+
+
+def video_info() -> dict[str, Any]:
+    if not VIDEO_PATH.exists():
+        return {"exists": False, "size": 0, "mtime": 0, "url": "/static/video.mp4"}
+    st = VIDEO_PATH.stat()
+    mtime = int(st.st_mtime)
+    return {
+        "exists": True,
+        "size": st.st_size,
+        "mtime": mtime,
+        "url": f"/static/video.mp4?v={mtime}",
+    }
+
+
+def require_admin(x_babbo_token: str | None = Header(default=None, alias="X-Babbo-Token")) -> None:
+    if not x_babbo_token or not secrets.compare_digest(x_babbo_token, ADMIN_TOKEN):
+        raise HTTPException(401, "Token non valido")
+
+
+@app.get("/api/video")
+async def api_video():
+    """Info pubblica sul filmato (cache-bust per /buco)."""
+    return video_info()
+
+
+@app.get("/api/gestione/video")
+async def api_gestione_video(_: None = Depends(require_admin)):
+    return video_info()
+
+
+@app.post("/api/gestione/video")
+async def api_gestione_video_upload(
+    file: UploadFile = File(...),
+    _: None = Depends(require_admin),
+):
+    name = (file.filename or "").lower()
+    ctype = (file.content_type or "").lower()
+    if not (name.endswith(".mp4") or ctype in {"video/mp4", "application/mp4", "application/octet-stream"}):
+        raise HTTPException(415, "Carica un file MP4")
+
+    written = 0
+    header = b""
+    try:
+        with VIDEO_TMP_PATH.open("wb") as out:
+            while True:
+                chunk = await file.read(1024 * 1024)
+                if not chunk:
+                    break
+                if written == 0:
+                    header = chunk[:32]
+                    if b"ftyp" not in header:
+                        raise HTTPException(415, "Il file non sembra un MP4 valido")
+                written += len(chunk)
+                if written > MAX_VIDEO_BYTES:
+                    raise HTTPException(413, f"File troppo grande (max {MAX_VIDEO_BYTES // (1024 * 1024)} MB)")
+                out.write(chunk)
+        if written == 0:
+            raise HTTPException(400, "File vuoto")
+        VIDEO_TMP_PATH.replace(VIDEO_PATH)
+    except HTTPException:
+        VIDEO_TMP_PATH.unlink(missing_ok=True)
+        raise
+    except OSError as exc:
+        VIDEO_TMP_PATH.unlink(missing_ok=True)
+        log.error("upload video fallito: %s", exc)
+        raise HTTPException(500, "Errore nel salvataggio del video") from exc
+    finally:
+        await file.close()
+
+    info = video_info()
+    log.info("video aggiornato: %d byte (mtime=%s)", info["size"], info["mtime"])
+    return {"ok": True, **info}
+
+
+@app.get("/api/gestione/pacchi")
+async def api_gestione_pacchi(_: None = Depends(require_admin)):
+    return [
+        {**p, "url": f"/pacco/{p['id']}", "speciale": p["id"] == "chiave"}
+        for p in pacchi_list()
+    ]
+
+
+@app.post("/api/gestione/pacchi")
+async def api_gestione_pacchi_create(body: PaccoIn, _: None = Depends(require_admin)):
+    if body.id in pacchi:
+        raise HTTPException(409, f"Esiste già un pacco con id «{body.id}»")
+    items = pacchi_list() + [body.as_dict()]
+    await apply_pacchi(items)
+    return {"ok": True, "pacco": {**body.as_dict(), "url": f"/pacco/{body.id}", "speciale": body.id == "chiave"}}
+
+
+@app.put("/api/gestione/pacchi/{pacco_id}")
+async def api_gestione_pacchi_update(
+    pacco_id: str,
+    body: PaccoIn,
+    _: None = Depends(require_admin),
+):
+    if pacco_id not in pacchi:
+        raise HTTPException(404, "Pacco non trovato")
+    if body.id != pacco_id:
+        raise HTTPException(400, "L’id del pacco non si può cambiare (elimina e ricrea)")
+    items = [body.as_dict() if p["id"] == pacco_id else p for p in pacchi_list()]
+    await apply_pacchi(items)
+    return {"ok": True, "pacco": {**body.as_dict(), "url": f"/pacco/{body.id}", "speciale": body.id == "chiave"}}
+
+
+@app.delete("/api/gestione/pacchi/{pacco_id}")
+async def api_gestione_pacchi_delete(pacco_id: str, _: None = Depends(require_admin)):
+    if pacco_id not in pacchi:
+        raise HTTPException(404, "Pacco non trovato")
+    items = [p for p in pacchi_list() if p["id"] != pacco_id]
+    if not items:
+        raise HTTPException(400, "Deve restare almeno un pacco")
+    await apply_pacchi(items)
+    return {"ok": True, "deleted": pacco_id}
 
 
 async def notify_visit(pacco_id: str, request: Request | None = None) -> dict[str, Any]:

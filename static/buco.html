@@ -12,7 +12,7 @@ button{font-size:20px;padding:14px 28px;border:0;border-radius:30px}
 <canvas id="out"></canvas><div id="msg"></div>
 <div id="start"><p>Inquadra il buco della serratura sul muro.</p><button id="go">Sbircia</button></div>
 <video id="cam" playsinline muted hidden></video>
-<video id="film" src="/static/video.mp4" playsinline loop preload="auto" hidden></video>
+<video id="film" playsinline loop preload="auto" hidden></video>
 <script>
 // DETECT-START
 function inKeyhole(x,y){ // x 0..100, y 0..180
@@ -57,6 +57,10 @@ const $=id=>document.getElementById(id),cam=$('cam'),film=$('film'),out=$('out')
 const mk=()=>document.createElement('canvas'),small=mk(),sctx=small.getContext('2d',{willReadFrequently:true}),mask=mk(),layer=mk(),lctx=layer.getContext('2d');
 let last=null,lastT=0;
 let audioUnlocked=false, audioHint=false, wasVisible=false;
+fetch('/api/video').then(r=>r.json()).then(d=>{
+  film.src=d.url||'/static/video.mp4';
+  film.load();
+}).catch(()=>{film.src='/static/video.mp4';film.load()});
 
 async function unlockAudio(){
   film.muted=false;

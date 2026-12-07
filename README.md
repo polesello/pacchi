@@ -23,8 +23,8 @@ Messaggi salvati in `messaggi.jsonl` — lettura: `GET /api/messaggi`
 
 ## Pacchi e NFC
 
-Modifica `pacchi.json` (id, etichetta, colore, regalo, frase).  
-La frase supporta `{nome}` e `{regalo}`.
+Puoi modificare i pacchi dalla pagina web **`/gestione`** (stessa password del video), oppure editando `pacchi.json`.  
+La frase supporta `{nome}` e `{regalo}`. Le modifiche da gestione sono attive subito e avvisano i tablet collegati.
 
 Programma ogni tag NFC con l’URL completo HTTPS del pacco corrispondente, ad esempio:
 
@@ -44,6 +44,7 @@ Dopo aver cambiato `pacchi.json`, riavvia uvicorn (o manda `{"type":"reload_pacc
 - Quando viene aperto, il tablet riceve un evento speciale e invita a cercare il buco della serratura.
 - Sul telefono si apre la pagina `buco.html` con rilevamento della sagoma e overlay di `static/video.mp4`.
 - La sagoma da stampare/tagliare è in `static/sagoma.svg`.
+- Gestione web (pacchi + video): `https://babbo.figherie.it/gestione` (password `BABBO_ADMIN_TOKEN`, default `natale`). Video max 100 MB, solo MP4. L’id pacco `chiave` apre la pagina AR del buco.
 
 ## nginx (HTTPS + WebSocket)
 
@@ -61,6 +62,15 @@ sudo nginx -t && sudo systemctl reload nginx
 ```
 
 Uvicorn su `127.0.0.1:8000`; nginx termina TLS e fa proxy di `/` e `/ws`.
+
+`client_max_body_size` è a `100m` per consentire l’upload del video da `/gestione`. Dopo aver aggiornato il vhost: `sudo nginx -t && sudo systemctl reload nginx`.
+
+Password gestione (consigliato in produzione):
+
+```bash
+export BABBO_ADMIN_TOKEN='una-password-tua'
+uvicorn server:app --host 127.0.0.1 --port 8000
+```
 
 Se i file del wildcard sono in un’altra cartella live (es. `figherie.it-0001`), aggiorna i path `ssl_certificate*` di conseguenza.
 

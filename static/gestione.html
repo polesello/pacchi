@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a120c">
+<title>Gestione — Babbo Natale</title>
+<style>
+  :root {
+    --bg0: #120c0a;
+    --bg1: #2a1810;
+    --ink: #fff6ec;
+    --muted: rgba(255, 246, 236, .7);
+    --line: rgba(255, 246, 236, .16);
+    --gold: #e8c36a;
+    --ok: #7dcea0;
+    --err: #ff8a8a;
+    --accent: #c0392b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(ellipse at 15% -5%, rgba(192, 57, 43, .35), transparent 45%),
+      radial-gradient(ellipse at 90% 0%, rgba(232, 195, 106, .14), transparent 40%),
+      linear-gradient(165deg, var(--bg1), var(--bg0) 60%, #0a0706);
+    min-height: 100dvh;
+    padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(1.5rem, env(safe-area-inset-bottom));
+  }
+  main { width: min(40rem, 100%); margin-inline: auto; }
+  h1 { font-size: 1.45rem; font-weight: 700; margin: 0 0 .35rem; letter-spacing: -.02em; }
+  h2 { font-size: 1.05rem; font-weight: 700; margin: 0 0 .75rem; }
+  .lead { margin: 0 0 1.4rem; color: var(--muted); line-height: 1.45; font-size: .95rem; }
+  section {
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    padding: 1.1rem 1.15rem 1.2rem;
+    background: rgba(0, 0, 0, .22);
+    margin-block-end: 1rem;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .3rem;
+    margin-block-end: .95rem;
+  }
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: .75rem;
+    width: 100%;
+    align-items: end;
+  }
+  .field-row .field { margin: 0; }
+  label { font-size: .9rem; font-weight: 600; }
+  .hint { font-size: .8rem; color: var(--muted); line-height: 1.35; }
+  input[type="password"],
+  input[type="text"],
+  input[type="color"],
+  input[type="file"],
+  textarea {
+    width: 100%;
+    font: inherit;
+    color: var(--ink);
+  }
+  input[type="password"],
+  input[type="text"],
+  textarea {
+    border: 1px solid var(--line);
+    border-radius: .65rem;
+    background: rgba(0, 0, 0, .35);
+    padding: .75rem .9rem;
+  }
+  textarea {
+    min-height: 4.5rem;
+    resize: vertical;
+    line-height: 1.4;
+  }
+  input[type="color"] {
+    width: 3rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: .65rem;
+    background: transparent;
+    cursor: pointer;
+  }
+  input:focus-visible, textarea:focus-visible, button:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--gold) 70%, white);
+    outline-offset: 2px;
+  }
+  input[type="file"] { padding: .55rem 0; }
+  button {
+    font: inherit;
+    font-weight: 700;
+    border: 0;
+    border-radius: 999px;
+    padding: .75rem 1.15rem;
+    cursor: pointer;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 85%, white), var(--accent));
+    color: #fff;
+  }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  button.secondary {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  button.danger {
+    background: transparent;
+    color: var(--err);
+    border: 1px solid color-mix(in srgb, var(--err) 45%, transparent);
+  }
+  button.small { padding: .45rem .85rem; font-size: .85rem; }
+  .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+  .status { min-height: 1.25rem; font-size: .9rem; margin: .75rem 0 0; }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--err); }
+  .meta { font-size: .85rem; color: var(--muted); line-height: 1.5; margin: 0 0 .9rem; }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .75rem;
+    align-items: center;
+    margin-block-end: 1rem;
+  }
+  .pacco-list { display: flex; flex-direction: column; gap: .65rem; margin: 0 0 1rem; }
+  .pacco-item {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    width: 100%;
+    text-align: left;
+    border: 1px solid var(--line);
+    border-radius: .85rem;
+    background: rgba(0, 0, 0, .28);
+    color: var(--ink);
+    padding: .7rem .85rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .pacco-item[aria-current="true"] {
+    border-color: color-mix(in srgb, var(--gold) 55%, var(--line));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 35%, transparent);
+  }
+  .swatch {
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: .4rem;
+    flex-shrink: 0;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.25);
+  }
+  .pacco-item .sub {
+    display: block;
+    font-size: .78rem;
+    font-weight: 500;
+    color: var(--muted);
+    margin-top: .15rem;
+  }
+  .badge {
+    margin-left: auto;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  video {
+    width: 100%;
+    max-height: 14rem;
+    border-radius: .75rem;
+    background: #000;
+    margin-block-end: .9rem;
+  }
+  progress {
+    width: 100%;
+    height: .65rem;
+    accent-color: var(--gold);
+  }
+  code { font-size: .9em; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Gestione Babbo</h1>
+  <p class="lead">Modifica pacchi NFC e video del buco della serratura, senza FTP.</p>
+
+  <section id="login" aria-labelledby="title">
+    <form id="login-form" method="post" action="/api/gestione/pacchi">
+      <div class="field">
+        <label for="token">Password di gestione <span aria-hidden="true">*</span></label>
+        <input id="token" name="token" type="password" autocomplete="current-password" required>
+        <span class="hint">Password sul server (<code>BABBO_ADMIN_TOKEN</code>, default <code>natale</code>).</span>
+      </div>
+      <button type="submit">Entra</button>
+      <p class="status" id="login-status" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <div id="desk" hidden>
+    <div class="topbar">
+      <p class="meta" style="margin:0">Modifiche ai pacchi attive subito (anche sul tablet).</p>
+      <button type="button" class="secondary" id="logout">Esci</button>
+    </div>
+
+    <section aria-labelledby="pacchi-title">
+      <h2 id="pacchi-title">Pacchi</h2>
+      <div class="pacco-list" id="pacco-list" role="list"></div>
+      <div class="row" style="margin-bottom:1rem">
+        <button type="button" class="secondary" id="new-pacco">Nuovo pacco</button>
+      </div>
+
+      <form id="pacco-form" method="post" action="/api/gestione/pacchi" hidden>
+        <input type="hidden" id="pacco-mode" value="create">
+        <div class="field">
+          <label for="pacco-id">Id URL / NFC <span aria-hidden="true">*</span></label>
+          <input id="pacco-id" name="id" type="text" autocomplete="off" spellcheck="false" required pattern="[a-z][a-z0-9_-]{0,31}" maxlength="32" aria-describedby="pacco-id-help">
+          <span class="hint" id="pacco-id-help">Solo lettere minuscole, numeri, <code>_</code> e <code>-</code>. Link: <code id="pacco-url">/pacco/…</code></span>
+        </div>
+        <div class="field">
+          <label for="pacco-label">Etichetta <span aria-hidden="true">*</span></label>
+          <input id="pacco-label" name="label" type="text" required maxlength="80">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="pacco-colore-text">Colore <span aria-hidden="true">*</span></label>
+            <input id="pacco-colore-text" name="colore" type="text" required pattern="#[0-9a-fA-F]{6}" maxlength="7" value="#c0392b">
+          </div>
+          <div class="field">
+            <label for="pacco-colore">Anteprima</label>
+            <input id="pacco-colore" type="color" value="#c0392b" aria-label="Selettore colore">
+          </div>
+        </div>
+        <div class="field">
+          <label for="pacco-regalo">Regalo <span aria-hidden="true">*</span></label>
+          <input id="pacco-regalo" name="regalo" type="text" required maxlength="200" aria-describedby="pacco-regalo-help">
+          <span class="hint" id="pacco-regalo-help">Testo usato in <code>{regalo}</code> nella frase finale.</span>
+        </div>
+        <div class="field">
+          <label for="pacco-visita">Frase alla visita NFC</label>
+          <textarea id="pacco-visita" name="frase_visita" maxlength="400" aria-describedby="pacco-visita-help"></textarea>
+          <span class="hint" id="pacco-visita-help">Detta dal tablet quando qualcuno apre il link del pacco.</span>
+        </div>
+        <div class="field">
+          <label for="pacco-frase">Frase dopo il messaggio <span aria-hidden="true">*</span></label>
+          <textarea id="pacco-frase" name="frase" required maxlength="400" aria-describedby="pacco-frase-help"></textarea>
+          <span class="hint" id="pacco-frase-help">Puoi usare <code>{nome}</code> e <code>{regalo}</code>. L’id <code>chiave</code> apre la pagina del buco serratura.</span>
+        </div>
+        <div class="row">
+          <button type="submit" id="pacco-save">Salva pacco</button>
+          <button type="button" class="danger" id="pacco-delete" hidden>Elimina</button>
+          <button type="button" class="secondary" id="pacco-cancel">Annulla</button>
+        </div>
+        <p class="status" id="pacco-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section aria-labelledby="video-title">
+      <h2 id="video-title">Video buco serratura</h2>
+      <p class="meta" id="info">Caricamento…</p>
+      <video id="preview" controls playsinline preload="metadata" hidden></video>
+      <form id="upload-form" method="post" action="/api/gestione/video" enctype="multipart/form-data">
+        <div class="field">
+          <label for="file">Nuovo file MP4 <span aria-hidden="true">*</span></label>
+          <input id="file" name="file" type="file" accept="video/mp4,.mp4" required aria-describedby="file-help">
+          <span class="hint" id="file-help">Massimo 100&nbsp;MB. Sostituisce <code>static/video.mp4</code>.</span>
+        </div>
+        <progress id="bar" max="100" value="0" hidden aria-label="Avanzamento upload"></progress>
+        <div class="row" style="margin-top:.85rem">
+          <button type="submit" id="upload-btn">Carica video</button>
+        </div>
+        <p class="status" id="upload-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </div>
+</main>
+<script>
+const TOKEN_KEY = "babbo_admin_token";
+const $ = (id) => document.getElementById(id);
+const login = $("login");
+const desk = $("desk");
+const loginStatus = $("login-status");
+const uploadStatus = $("upload-status");
+const paccoStatus = $("pacco-status");
+const info = $("info");
+const preview = $("preview");
+const bar = $("bar");
+const paccoForm = $("pacco-form");
+const paccoList = $("pacco-list");
+
+let pacchi = [];
+let editingId = null;
+
+function formatBytes(n) {
+  if (!n) return "0 B";
+  const u = ["B", "KB", "MB", "GB"];
+  let i = 0;
+  let v = n;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return `${v.toFixed(i ? 1 : 0)} ${u[i]}`;
+}
+
+function formatWhen(mtime) {
+  if (!mtime) return "—";
+  return new Date(mtime * 1000).toLocaleString("it-IT");
+}
+
+function getToken() {
+  return sessionStorage.getItem(TOKEN_KEY) || "";
+}
+
+function setToken(t) {
+  sessionStorage.setItem(TOKEN_KEY, t);
+}
+
+function clearToken() {
+  sessionStorage.removeItem(TOKEN_KEY);
+}
+
+function setStatus(el, text, kind) {
+  el.textContent = text || "";
+  el.className = "status" + (kind ? " " + kind : "");
+}
+
+function authHeaders(extra = {}) {
+  return { "X-Babbo-Token": getToken(), ...extra };
+}
+
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    ...options,
+    headers: { ...authHeaders(options.headers || {}) },
+  });
+  let data = null;
+  try { data = await res.json(); } catch (_) {}
+  if (res.status === 401) {
+    const err = new Error("auth");
+    throw err;
+  }
+  if (!res.ok) {
+    const detail = data?.detail;
+    const msg = typeof detail === "string"
+      ? detail
+      : Array.isArray(detail)
+        ? detail.map((d) => d.msg || JSON.stringify(d)).join("; ")
+        : `Errore ${res.status}`;
+    const err = new Error(msg);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+function showPreview(data) {
+  if (data.exists) {
+    info.textContent = `${formatBytes(data.size)} · aggiornato ${formatWhen(data.mtime)}`;
+    preview.hidden = false;
+    preview.src = data.url;
+  } else {
+    info.textContent = "Nessun video caricato ancora.";
+    preview.hidden = true;
+    preview.removeAttribute("src");
+  }
+}
+
+function syncColorInputs(fromPicker) {
+  const picker = $("pacco-colore");
+  const text = $("pacco-colore-text");
+  if (fromPicker) text.value = picker.value;
+  else if (/^#[0-9a-fA-F]{6}$/.test(text.value)) picker.value = text.value;
+}
+
+function updateUrlHint() {
+  const id = ($("pacco-id").value || "…").trim().toLowerCase() || "…";
+  $("pacco-url").textContent = `/pacco/${id}`;
+}
+
+function renderList() {
+  paccoList.replaceChildren();
+  for (const p of pacchi) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pacco-item";
+    btn.setAttribute("role", "listitem");
+    if (editingId === p.id) btn.setAttribute("aria-current", "true");
+    btn.innerHTML =
+      `<span class="swatch" style="background:${p.colore}"></span>` +
+      `<span><span>${p.label}</span><span class="sub">/pacco/${p.id}</span></span>` +
+      (p.speciale || p.id === "chiave" ? `<span class="badge">Chiave</span>` : "");
+    btn.addEventListener("click", () => openEdit(p.id));
+    paccoList.appendChild(btn);
+  }
+}
+
+function blankPacco() {
+  return {
+    id: "",
+    label: "",
+    colore: "#c0392b",
+    regalo: "",
+    frase_visita: "",
+    frase: "Ho ho ho! {nome}, nel pacco c'è {regalo}!",
+  };
+}
+
+function fillForm(p, mode) {
+  $("pacco-mode").value = mode;
+  $("pacco-id").value = p.id;
+  $("pacco-id").readOnly = mode === "edit";
+  $("pacco-label").value = p.label;
+  $("pacco-colore-text").value = p.colore || "#c0392b";
+  syncColorInputs(false);
+  $("pacco-regalo").value = p.regalo || "";
+  $("pacco-visita").value = p.frase_visita || "";
+  $("pacco-frase").value = p.frase || "";
+  $("pacco-delete").hidden = mode !== "edit";
+  $("pacco-save").textContent = mode === "edit" ? "Salva modifiche" : "Crea pacco";
+  updateUrlHint();
+  paccoForm.hidden = false;
+  setStatus(paccoStatus, "");
+  renderList();
+}
+
+function openEdit(id) {
+  const p = pacchi.find((x) => x.id === id);
+  if (!p) return;
+  editingId = id;
+  fillForm(p, "edit");
+}
+
+function openCreate() {
+  editingId = null;
+  fillForm(blankPacco(), "create");
+  $("pacco-id").focus();
+}
+
+function hideForm() {
+  editingId = null;
+  paccoForm.hidden = true;
+  setStatus(paccoStatus, "");
+  renderList();
+}
+
+async function loadPacchi() {
+  pacchi = await api("/api/gestione/pacchi");
+  renderList();
+}
+
+async function enter(token) {
+  setToken(token);
+  const [video] = await Promise.all([
+    api("/api/gestione/video"),
+    loadPacchi(),
+  ]);
+  login.hidden = true;
+  desk.hidden = false;
+  showPreview(video);
+  hideForm();
+  setStatus(loginStatus, "");
+}
+
+function forceLogout(msg) {
+  clearToken();
+  desk.hidden = true;
+  login.hidden = false;
+  hideForm();
+  if (msg) setStatus(loginStatus, msg, "err");
+}
+
+$("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const token = $("token").value.trim();
+  setStatus(loginStatus, "Verifica…");
+  try {
+    await enter(token);
+  } catch (err) {
+    clearToken();
+    setStatus(loginStatus, err.message === "auth" ? "Password non valida." : "Errore di rete.", "err");
+  }
+});
+
+$("logout").addEventListener("click", () => {
+  forceLogout("");
+  $("token").value = "";
+  $("file").value = "";
+  setStatus(uploadStatus, "");
+  bar.hidden = true;
+  bar.value = 0;
+});
+
+$("new-pacco").addEventListener("click", openCreate);
+$("pacco-cancel").addEventListener("click", hideForm);
+$("pacco-id").addEventListener("input", updateUrlHint);
+$("pacco-colore").addEventListener("input", () => syncColorInputs(true));
+$("pacco-colore-text").addEventListener("input", () => syncColorInputs(false));
+
+paccoForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const mode = $("pacco-mode").value;
+  const body = {
+    id: $("pacco-id").value.trim().toLowerCase(),
+    label: $("pacco-label").value.trim(),
+    colore: $("pacco-colore-text").value.trim(),
+    regalo: $("pacco-regalo").value.trim(),
+    frase_visita: $("pacco-visita").value.trim(),
+    frase: $("pacco-frase").value.trim(),
+  };
+  const btn = $("pacco-save");
+  btn.disabled = true;
+  setStatus(paccoStatus, "Salvataggio…");
+  try {
+    if (mode === "edit") {
+      await api(`/api/gestione/pacchi/${encodeURIComponent(body.id)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    } else {
+      await api("/api/gestione/pacchi", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    }
+    await loadPacchi();
+    editingId = body.id;
+    fillForm(pacchi.find((p) => p.id === body.id) || body, "edit");
+    setStatus(paccoStatus, "Pacco salvato.", "ok");
+  } catch (err) {
+    if (err.message === "auth") forceLogout("Sessione scaduta: reinserisci la password.");
+    else setStatus(paccoStatus, err.message || "Salvataggio fallito.", "err");
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$("pacco-delete").addEventListener("click", async () => {
+  const id = $("pacco-id").value.trim();
+  if (!id) return;
+  if (!confirm(`Eliminare il pacco «${id}»? I tag NFC con questo URL smetteranno di funzionare.`)) return;
+  try {
+    await api(`/api/gestione/pacchi/${encodeURIComponent(id)}`, { method: "DELETE" });
+    await loadPacchi();
+    hideForm();
+    setStatus(paccoStatus, "Pacco eliminato.", "ok");
+  } catch (err) {
+    if (err.message === "auth") forceLogout("Sessione scaduta: reinserisci la password.");
+    else setStatus(paccoStatus, err.message || "Eliminazione fallita.", "err");
+  }
+});
+
+$("upload-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const token = getToken();
+  const file = $("file").files?.[0];
+  if (!token || !file) return;
+
+  const btn = $("upload-btn");
+  btn.disabled = true;
+  bar.hidden = false;
+  bar.value = 0;
+  setStatus(uploadStatus, "Caricamento in corso…");
+
+  const body = new FormData();
+  body.append("file", file, file.name);
+
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", "/api/gestione/video");
+  xhr.setRequestHeader("X-Babbo-Token", token);
+  xhr.upload.onprogress = (ev) => {
+    if (!ev.lengthComputable) return;
+    bar.value = Math.round((ev.loaded / ev.total) * 100);
+  };
+  xhr.onload = () => {
+    btn.disabled = false;
+    let data = null;
+    try { data = JSON.parse(xhr.responseText); } catch (_) {}
+    if (xhr.status === 401) {
+      forceLogout("Sessione scaduta: reinserisci la password.");
+      return;
+    }
+    if (xhr.status >= 200 && xhr.status < 300 && data?.ok) {
+      bar.value = 100;
+      setStatus(uploadStatus, "Video aggiornato.", "ok");
+      showPreview(data);
+      $("file").value = "";
+      return;
+    }
+    const msg = data?.detail || `Upload fallito (${xhr.status})`;
+    setStatus(uploadStatus, typeof msg === "string" ? msg : "Upload fallito.", "err");
+  };
+  xhr.onerror = () => {
+    btn.disabled = false;
+    setStatus(uploadStatus, "Errore di rete durante l’upload.", "err");
+  };
+  xhr.send(body);
+});
+
+(async () => {
+  const saved = getToken();
+  if (!saved) return;
+  try {
+    await enter(saved);
+  } catch (_) {
+    clearToken();
+  }
+})();
+</script>
+</body>
+</html>
