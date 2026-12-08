@@ -9,6 +9,7 @@
     --bg: #070b14;
     --red: #d62828;
     --gold: #f2c94c;
+    --if: #8ec254; /* verde InfoFactory */
     --cream: #f5e6d3;
     color-scheme: dark;
   }
@@ -63,7 +64,7 @@
     position: absolute; top: 4vh; left: 50%;
     transform: translateX(-50%) scale(.6); opacity: 0;
     font-size: clamp(1.4rem, 4.5vw, 3.2rem); font-weight: 800; color: #fff;
-    text-shadow: 0 0 20px var(--red), 0 4px 0 #8d0801;
+    text-shadow: 0 0 18px var(--if), 0 0 28px var(--red), 0 4px 0 #8d0801;
     white-space: nowrap; transition: .5s .5s; max-width: 90vw;
     text-align: center;
   }
@@ -88,13 +89,13 @@
   }
   #prompt .card {
     background: rgba(7, 11, 20, .72);
-    border: 1px solid rgba(242, 201, 76, .35);
+    border: 1px solid color-mix(in srgb, var(--if) 55%, transparent);
     backdrop-filter: blur(10px);
     padding: 1.1rem 1.4rem; border-radius: 16px;
   }
   #prompt h2 {
     margin: 0 0 .35rem; font-size: clamp(1.1rem, 2.8vw, 1.7rem);
-    color: var(--gold); font-weight: 700;
+    color: var(--if); font-weight: 700;
   }
   #prompt p { margin: 0; opacity: .9; line-height: 1.45; font-size: clamp(.95rem, 2vw, 1.15rem); }
 
@@ -119,7 +120,7 @@
   }
   #stage.gift #giftBox { transform: scale(1) rotate(0); }
   #giftBox::before, #giftBox::after {
-    content: ""; position: absolute; background: var(--gold);
+    content: ""; position: absolute; background: var(--if);
   }
   #giftBox::before { left: 0; right: 0; top: 42%; height: 16%; }
   #giftBox::after { top: 0; bottom: 0; left: 42%; width: 16%; }
@@ -127,8 +128,8 @@
     position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
     width: 54px; height: 36px;
     background:
-      radial-gradient(circle at 30% 50%, var(--gold) 0 38%, transparent 40%),
-      radial-gradient(circle at 70% 50%, var(--gold) 0 38%, transparent 40%);
+      radial-gradient(circle at 30% 50%, var(--if) 0 38%, transparent 40%),
+      radial-gradient(circle at 70% 50%, var(--if) 0 38%, transparent 40%);
   }
   #giftTitle {
     margin: 0; font-size: clamp(1.4rem, 4vw, 2.4rem); font-weight: 800;
@@ -158,7 +159,7 @@
 <div id="wsBadge">WS…</div>
 
 <div id="start">
-  <h1>Babbo Natale in arrivo</h1>
+  <h1>Babbo Natale al Parco</h1>
   <p>Premi Avvia e consenti l'accesso alla webcam. Lo schermo resta nero; quando qualcuno si avvicina compare Babbo Natale e invita ad appoggiare il telefono su un pacco.</p>
   <button id="go" type="button">Avvia</button>
   <div id="err"></div>
@@ -171,7 +172,7 @@
   <div id="prompt" aria-live="polite">
     <div class="card">
       <h2 id="promptTitle">Appoggia il telefono su un pacco</h2>
-      <p id="promptText">Vicino all'albero ci sono dei pacchi con un tag NFC. Appoggia il telefono sopra uno di essi e lascia un messaggio a Babbo Natale.</p>
+      <p id="promptText">Appoggia il telefono sopra un pacco e lascia un messaggio a Babbo Natale.</p>
     </div>
   </div>
 
@@ -184,31 +185,37 @@
 
   <div id="santaWrap">
     <div id="hoho">Ho ho ho!</div>
-    <svg viewBox="0 0 400 500" xmlns="http://www.w3.org/2000/svg" aria-label="Babbo Natale">
-      <path d="M70 500 C70 390 120 330 200 330 C280 330 330 390 330 500 Z" fill="#d62828"/>
+    <svg viewBox="0 0 400 500" xmlns="http://www.w3.org/2000/svg" aria-label="Babbo Paolo">
+      <defs>
+        <!-- sfuma giacca scura → cappotto rosso -->
+        <linearGradient id="faceFade" gradientUnits="userSpaceOnUse" x1="200" y1="100" x2="200" y2="300">
+          <stop offset="0" stop-color="#fff"/>
+          <stop offset="0.52" stop-color="#fff"/>
+          <stop offset="0.72" stop-color="#bbb"/>
+          <stop offset="1" stop-color="#000"/>
+        </linearGradient>
+        <mask id="faceMask" maskUnits="userSpaceOnUse" x="90" y="88" width="220" height="220">
+          <rect x="90" y="88" width="220" height="220" fill="url(#faceFade)"/>
+        </mask>
+      </defs>
+      <!-- corpo: collo più alto sotto il mento -->
+      <path d="M68 500 C68 330 112 248 200 248 C288 248 332 330 332 500 Z" fill="#d62828"/>
+      <!-- fascia verde InfoFactory -->
+      <path d="M118 355 C145 337 255 337 282 355 L275 377 C250 363 150 363 125 377 Z" fill="#8ec254"/>
       <rect x="70" y="440" width="260" height="22" fill="#111" opacity=".85"/>
-      <rect x="180" y="436" width="40" height="30" rx="4" fill="#f2c94c" stroke="#b8901f" stroke-width="3"/>
+      <rect x="180" y="436" width="40" height="30" rx="4" fill="#8ec254" stroke="#729b43" stroke-width="3"/>
       <g class="arm">
         <path d="M320 350 C360 330 380 290 372 250 L340 256 C346 285 334 310 304 330 Z" fill="#d62828"/>
-        <circle cx="358" cy="246" r="22" fill="#fff"/>
-        <circle cx="358" cy="246" r="16" fill="#f5cba7"/>
+        <circle cx="358" cy="246" r="22" fill="#fff" stroke="#8ec254" stroke-width="5"/>
+        <circle cx="358" cy="246" r="14" fill="#f5cba7"/>
       </g>
-      <path d="M95 215 C85 330 150 400 200 400 C250 400 315 330 305 215 Z" fill="#fff"/>
-      <ellipse cx="200" cy="195" rx="78" ry="82" fill="#f5cba7"/>
-      <path d="M122 200 C130 260 160 270 200 270 C240 270 270 260 278 200 C260 235 235 245 200 245 C165 245 140 235 122 200 Z" fill="#fff"/>
-      <path d="M200 238 C180 220 150 228 148 244 C165 252 190 250 200 238 Z" fill="#fff"/>
-      <path d="M200 238 C220 220 250 228 252 244 C235 252 210 250 200 238 Z" fill="#fff"/>
-      <circle cx="200" cy="218" r="14" fill="#e9967a"/>
-      <circle cx="152" cy="212" r="12" fill="#ef8b8b" opacity=".55"/>
-      <circle cx="248" cy="212" r="12" fill="#ef8b8b" opacity=".55"/>
-      <circle cx="170" cy="178" r="6" fill="#222"/>
-      <circle cx="230" cy="178" r="6" fill="#222"/>
-      <path d="M150 160 Q170 148 190 160" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
-      <path d="M210 160 Q230 148 250 160" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
-      <path d="M182 262 Q200 282 218 262 Q200 270 182 262 Z" fill="#8d0801"/>
+      <!-- foto: basso mascherato così la giacca sparisce nel rosso -->
+      <image href="/static/paolo.png" x="92" y="88" width="216" height="216"
+             preserveAspectRatio="xMidYMid meet" mask="url(#faceMask)"/>
       <path d="M110 135 C110 60 160 20 215 30 C290 42 300 100 290 135 Z" fill="#d62828"/>
       <rect x="100" y="118" width="200" height="38" rx="19" fill="#fff"/>
-      <circle cx="262" cy="30" r="24" fill="#fff"/>
+      <circle cx="262" cy="30" r="24" fill="#8ec254"/>
+      <circle cx="262" cy="30" r="14" fill="#fff"/>
     </svg>
   </div>
 </div>
@@ -237,7 +244,7 @@
 
   const PROMPT_DEFAULT = {
     title: 'Appoggia il telefono su un pacco',
-    text: 'Vicino all\'albero ci sono dei pacchi con un tag NFC. Appoggia il telefono sopra uno di essi e lascia un messaggio a Babbo Natale.',
+    text: 'Appoggia il telefono sopra un pacco e lascia un messaggio a Babbo Natale.',
   };
 
   const $ = id => document.getElementById(id);
@@ -532,7 +539,7 @@
   function greetArrival() {
     if (!cfg.audio) return;
     jingle();
-    speak('Ho ho ho! Buon Natale! Appoggia il telefono su un pacco. E se trovi la chiave, cerca il buco della serratura!');
+    speak('Buon Natale! Appoggia il tuo telefono su un pacco e potrai vincere un regalo!');
   }
   function speakGift(data) {
     if (!cfg.audio) return;
