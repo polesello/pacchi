@@ -4,5 +4,6 @@ __pycache__/
 .DS_Store
 messaggi.jsonl
 pacchi.json.tmp
+tts_cache/
 static/video.mp4
 static/video.mp4.uploading

@@ -508,8 +508,27 @@
   }
 
   let actx = null;
+  let voiceAudio = null;
+  let speakToken = 0;
+
   function initAudio() {
     try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
+    // Sblocca HTMLAudioElement sul gesto di Avvia
+    try {
+      voiceAudio = new Audio();
+      voiceAudio.preload = 'auto';
+      const unlock = voiceAudio.play();
+      if (unlock && unlock.catch) unlock.catch(() => {});
+      voiceAudio.pause();
+    } catch (_) {}
+  }
+  function stopVoice() {
+    speakToken += 1;
+    try { speechSynthesis.cancel(); } catch (_) {}
+    if (voiceAudio) {
+      try { voiceAudio.pause(); } catch (_) {}
+      try { voiceAudio.removeAttribute('src'); voiceAudio.load(); } catch (_) {}
+    }
   }
   function jingle() {
     if (!actx) return;
@@ -527,14 +546,32 @@
       o.start(t); o.stop(t + 0.4);
     });
   }
-  function speak(text, delay = 400) {
-    if (!cfg.audio) return;
+  function speakBrowser(text) {
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'it-IT'; u.pitch = 0.45; u.rate = 0.85;
-      setTimeout(() => speechSynthesis.speak(u), delay);
+      speechSynthesis.speak(u);
     } catch (_) {}
+  }
+  function speak(text, delay = 400) {
+    if (!cfg.audio || !text) return;
+    const cleaned = String(text).replace(/\s+/g, ' ').trim();
+    if (!cleaned) return;
+    stopVoice();
+    const token = speakToken;
+    setTimeout(async () => {
+      if (token !== speakToken) return;
+      try {
+        const url = '/api/tts?text=' + encodeURIComponent(cleaned);
+        const a = voiceAudio || new Audio();
+        voiceAudio = a;
+        a.src = url;
+        await a.play();
+      } catch (_) {
+        if (token === speakToken) speakBrowser(cleaned);
+      }
+    }, delay);
   }
   function greetArrival() {
     if (!cfg.audio) return;
@@ -582,6 +619,7 @@
       cfg.trigger = Math.min(0.3, cfg.trigger * 1.25); flash();
     } else if (k === 'm') {
       cfg.audio = !cfg.audio;
+      if (!cfg.audio) stopVoice();
       dbgText.textContent = 'audio ' + (cfg.audio ? 'on' : 'off');
     } else if (k === 't') {
       streak = 2; triggerPresence();

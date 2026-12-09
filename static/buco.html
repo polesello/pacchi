@@ -1,18 +1,193 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8">
+<html lang="it">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Spia dal buco</title>
+<meta name="theme-color" content="#0a0c10">
+<title>Spia dal buco — La chiave</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,550;9..144,700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
-canvas{width:100%;height:100%;object-fit:cover;display:block}
-#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#000;padding:24px;text-align:center}
-button{font-size:20px;padding:14px 28px;border:0;border-radius:30px}
-#msg{position:fixed;left:16px;right:16px;bottom:24px;text-align:center;text-shadow:0 1px 4px #000}
-</style></head><body>
-<canvas id="out"></canvas><div id="msg"></div>
-<div id="start"><p>Inquadra il buco della serratura sul muro.</p><button id="go">Sbircia</button></div>
+:root {
+  --ink: #f4f1ea;
+  --muted: rgba(244, 241, 234, .72);
+  --if: #8ec254;
+  --if-deep: #5f8a2f;
+  --metal: #c5b48a;
+  --bg0: #07080c;
+  --bg1: #141821;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg0);
+  color: var(--ink);
+  font-family: Outfit, "Avenir Next", "Segoe UI", sans-serif;
+  overflow: hidden;
+}
+canvas#out {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  background: #000;
+}
+
+#start {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0;
+  padding:
+    max(1.5rem, env(safe-area-inset-top))
+    1.4rem
+    max(1.75rem, env(safe-area-inset-bottom));
+  text-align: center;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% 18%, rgba(142, 194, 84, .16), transparent 55%),
+    radial-gradient(ellipse 70% 50% at 50% 100%, rgba(197, 180, 138, .1), transparent 50%),
+    linear-gradient(180deg, var(--bg1), var(--bg0) 62%);
+}
+#start::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 42%, transparent 0 14%, rgba(0,0,0,.55) 42%, rgba(0,0,0,.82) 100%);
+  pointer-events: none;
+}
+#start > * { position: relative; z-index: 1; }
+
+.keyhole {
+  width: min(9.5rem, 42vw);
+  height: auto;
+  margin-block-end: 1.35rem;
+  filter: drop-shadow(0 0 18px rgba(142, 194, 84, .35));
+  animation: breathe 3.6s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 14px rgba(142, 194, 84, .28)); }
+  50% { transform: translateY(-6px); filter: drop-shadow(0 0 28px rgba(142, 194, 84, .5)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .keyhole { animation: none; }
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: .78rem;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--if);
+  font-weight: 700;
+}
+h1 {
+  margin: .45rem 0 .7rem;
+  font-family: Fraunces, Georgia, serif;
+  font-size: clamp(2.1rem, 9vw, 3rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -.02em;
+  color: var(--ink);
+}
+.lead {
+  margin: 0 0 1.6rem;
+  max-width: 19rem;
+  color: var(--muted);
+  line-height: 1.45;
+  font-size: 1.05rem;
+}
+#go {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  font-size: 1.1rem;
+  padding: .95rem 1.9rem;
+  border-radius: 999px;
+  color: #10140c;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--if) 88%, white), var(--if));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--if-deep) 50%, transparent),
+    0 12px 30px rgba(0, 0, 0, .35);
+  transition: transform .18s ease, filter .18s ease;
+}
+#go:hover { filter: brightness(1.06); }
+#go:active { transform: scale(.98); }
+#go:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--if) 70%, white);
+  outline-offset: 3px;
+}
+#startErr {
+  margin: 1rem 0 0;
+  max-width: 22rem;
+  color: #ff9b9b;
+  font-size: .95rem;
+  line-height: 1.4;
+  min-height: 1.3em;
+}
+
+#msg {
+  position: fixed;
+  left: 50%;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 5;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: .75rem 1rem;
+  text-align: center;
+  font-size: .95rem;
+  line-height: 1.35;
+  color: var(--ink);
+  background: rgba(8, 10, 14, .62);
+  border: 1px solid rgba(142, 194, 84, .28);
+  backdrop-filter: blur(10px);
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .25s ease;
+}
+#msg.show { opacity: 1; }
+#msg.found {
+  border-color: color-mix(in srgb, var(--if) 65%, white);
+  box-shadow: 0 0 24px rgba(142, 194, 84, .22);
+}
+</style>
+</head>
+<body>
+<canvas id="out" aria-hidden="true"></canvas>
+<div id="msg" role="status" aria-live="polite"></div>
+
+<div id="start">
+  <svg class="keyhole" viewBox="0 0 100 180" aria-hidden="true">
+    <defs>
+      <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#d8c9a0"/>
+        <stop offset="45%" stop-color="#8ec254"/>
+        <stop offset="100%" stop-color="#5f8a2f"/>
+      </linearGradient>
+    </defs>
+    <path d="M50 8c-28 0-50 22-50 50 0 20 12 37 28 45L18 172h64L72 103c16-8 28-25 28-45C100 30 78 8 50 8z"
+          fill="none" stroke="url(#steel)" stroke-width="7" stroke-linejoin="round"/>
+    <circle cx="50" cy="58" r="22" fill="#0a0c10" stroke="url(#steel)" stroke-width="5"/>
+    <path d="M42 100v52h16V100z" fill="#0a0c10" stroke="url(#steel)" stroke-width="5" stroke-linejoin="round"/>
+  </svg>
+  <p class="eyebrow">Pacco speciale · La chiave</p>
+  <h1>Spia dal buco</h1>
+  <p class="lead">Inquadra il buco della serratura sul muro e scopri se da infoFactory lavorano davvero.</p>
+  <button id="go" type="button">Sbircia</button>
+  <p id="startErr" hidden></p>
+</div>
+
 <video id="cam" playsinline muted hidden></video>
 <video id="film" playsinline loop preload="auto" hidden></video>
+
 <script>
 // DETECT-START
 function inKeyhole(x,y){ // x 0..100, y 0..180
@@ -57,6 +232,19 @@ const $=id=>document.getElementById(id),cam=$('cam'),film=$('film'),out=$('out')
 const mk=()=>document.createElement('canvas'),small=mk(),sctx=small.getContext('2d',{willReadFrequently:true}),mask=mk(),layer=mk(),lctx=layer.getContext('2d');
 let last=null,lastT=0;
 let audioUnlocked=false, audioHint=false, wasVisible=false;
+const msgEl=$('msg');
+
+function setMsg(text, found=false){
+  if(!text){
+    msgEl.textContent='';
+    msgEl.classList.remove('show','found');
+    return;
+  }
+  msgEl.textContent=text;
+  msgEl.classList.add('show');
+  msgEl.classList.toggle('found', !!found);
+}
+
 fetch('/api/video').then(r=>r.json()).then(d=>{
   film.src=d.url||'/static/video.mp4';
   film.load();
@@ -95,22 +283,29 @@ function stopFilm(){
 }
 
 $('go').onclick=async()=>{
+  const err=$('startErr');
+  err.hidden=true;
+  err.textContent='';
   await unlockAudio();
   try{
     cam.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false});
     await cam.play();
-  }catch(e){$('start').querySelector('p').textContent='Fotocamera non disponibile: apri la pagina in https e consenti l\'accesso.';return}
+  }catch(e){
+    err.hidden=false;
+    err.textContent='Fotocamera non disponibile: apri la pagina in https e consenti l’accesso.';
+    return;
+  }
   $('start').remove();
-  $('msg').textContent=audioHint
+  setMsg(audioHint
     ? 'Tocca lo schermo per attivare l’audio, poi inquadra il buco.'
-    : 'Cerca il buco della serratura…';
+    : 'Cerca il buco della serratura…');
   requestAnimationFrame(loop);
 };
 addEventListener('pointerdown',async()=>{
   if(!audioHint) return;
   await unlockAudio();
   if(audioUnlocked){
-    $('msg').textContent=wasVisible?'':'Cerca il buco della serratura…';
+    setMsg(wasVisible?'':'Cerca il buco della serratura…', wasVisible);
     if(wasVisible) startFilm();
   }
 });
@@ -144,11 +339,15 @@ function loop(now){
     }
     wasVisible=!!visible;
     if(audioHint){
-      $('msg').textContent='Tocca lo schermo per attivare l’audio'+(visible?' del video.':', poi inquadra il buco.');
+      setMsg('Tocca lo schermo per attivare l’audio'+(visible?' del video.':', poi inquadra il buco.'), visible);
+    }else if(visible){
+      setMsg('Ci sei: tieni fermo il buco.', true);
     }else{
-      $('msg').textContent=visible?'':'Cerca il buco della serratura…';
+      setMsg('Cerca il buco della serratura…');
     }
   }
   requestAnimationFrame(loop);
 }
-</script></body></html>
+</script>
+</body>
+</html>

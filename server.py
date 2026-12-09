@@ -12,6 +12,8 @@ Telefono (NFC): https://tuo-dominio/pacco/rosso
 
 from __future__ import annotations
 
+import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -22,6 +24,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from edge_tts import Communicate
 from fastapi import (
     Depends,
     FastAPI,
@@ -43,12 +46,19 @@ STATIC = ROOT / "static"
 PACCHI_PATH = ROOT / "pacchi.json"
 PACCHI_TMP_PATH = ROOT / "pacchi.json.tmp"
 MESSAGGI_PATH = ROOT / "messaggi.jsonl"
+TTS_DIR = ROOT / "tts_cache"
 VIDEO_PATH = STATIC / "video.mp4"
 VIDEO_TMP_PATH = STATIC / "video.mp4.uploading"
 MAX_VIDEO_BYTES = 100 * 1024 * 1024  # 100 MB
+MAX_TTS_CHARS = 500
 ADMIN_TOKEN = os.environ.get("BABBO_ADMIN_TOKEN", "natale")
+TTS_VOICE = os.environ.get("BABBO_TTS_VOICE", "it-IT-DiegoNeural")
+TTS_RATE = os.environ.get("BABBO_TTS_RATE", "-8%")
 PACCO_ID_RE = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
 COLORE_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+_tts_locks: dict[str, asyncio.Lock] = {}
+_tts_locks_guard = asyncio.Lock()
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("babbo")
@@ -182,12 +192,47 @@ def load_messaggi(limit: int = 100) -> list[dict[str, Any]]:
     return rows
 
 
+def tts_cache_key(text: str) -> str:
+    raw = f"{TTS_VOICE}|{TTS_RATE}|{text}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:40]
+
+
+async def ensure_tts_mp3(text: str) -> Path:
+    """Genera l'MP3 con edge-tts se non è già in cache su disco."""
+    TTS_DIR.mkdir(parents=True, exist_ok=True)
+    key = tts_cache_key(text)
+    path = TTS_DIR / f"{key}.mp3"
+    if path.exists() and path.stat().st_size > 0:
+        return path
+
+    async with _tts_locks_guard:
+        lock = _tts_locks.setdefault(key, asyncio.Lock())
+
+    async with lock:
+        if path.exists() and path.stat().st_size > 0:
+            return path
+        tmp = TTS_DIR / f"{key}.mp3.tmp"
+        try:
+            communicate = Communicate(text, TTS_VOICE, rate=TTS_RATE)
+            await communicate.save(str(tmp))
+            if not tmp.exists() or tmp.stat().st_size == 0:
+                raise RuntimeError("file TTS vuoto")
+            tmp.replace(path)
+            log.info("tts generato %s (%d byte)", key, path.stat().st_size)
+        except Exception:
+            tmp.unlink(missing_ok=True)
+            raise
+        return path
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     global pacchi
     pacchi = load_pacchi()
+    TTS_DIR.mkdir(parents=True, exist_ok=True)
     log.info("caricati %d pacchi: %s", len(pacchi), ", ".join(pacchi))
     log.info("archivio messaggi: %s", MESSAGGI_PATH)
+    log.info("tts cache: %s (voce=%s rate=%s)", TTS_DIR, TTS_VOICE, TTS_RATE)
     yield
 
 
@@ -251,6 +296,25 @@ def require_admin(x_babbo_token: str | None = Header(default=None, alias="X-Babb
 async def api_video():
     """Info pubblica sul filmato (cache-bust per /buco)."""
     return video_info()
+
+
+@app.get("/api/tts")
+async def api_tts(text: str = Query(..., min_length=1, max_length=MAX_TTS_CHARS)):
+    """Sintesi vocale edge-tts; MP3 salvato in tts_cache/ e riusato."""
+    cleaned = " ".join(text.split()).strip()
+    if not cleaned:
+        raise HTTPException(422, "Testo vuoto")
+    try:
+        path = await ensure_tts_mp3(cleaned)
+    except Exception as exc:
+        log.error("tts fallito: %s", exc)
+        raise HTTPException(502, "Sintesi vocale non disponibile") from exc
+    return FileResponse(
+        path,
+        media_type="audio/mpeg",
+        filename="babbo.mp3",
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
 
 
 @app.get("/api/gestione/video")

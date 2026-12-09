@@ -82,8 +82,18 @@ Se i file del wildcard sono in un’altra cartella live (es. `figherie.it-0001`)
 
 Tasti utili sul tablet: `D` debug, `+`/`-` sensibilità, `M` audio, `T` prova arrivo, `G` prova regalo, `Esc` esci.
 
+### Voce (edge-tts)
+
+Il tablet chiede `GET /api/tts?text=...`: il server genera un MP3 con **edge-tts** (default `it-IT-DiegoNeural`) e lo salva in `tts_cache/` così le stesse frasi non vengono risintetizzate. Serve rete in uscita solo alla prima generazione di ogni testo.
+
+```bash
+export BABBO_TTS_VOICE='it-IT-DiegoNeural'   # oppure ElsaNeural / IsabellaNeural / GiuseppeMultilingualNeural
+export BABBO_TTS_RATE='-8%'                  # più lento = più “Babbo”
+```
+
 ## Flusso tecnico
 
 ```
 Telefono POST /api/messaggio  →  server  →  broadcast WS /ws  →  tablet
+Tablet GET /api/tts?text=…     →  MP3 (cache su disco)
 ```
