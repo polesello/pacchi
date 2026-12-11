@@ -11,12 +11,13 @@
     --gold: #f2c94c;
     --if: #8ec254; /* verde InfoFactory */
     --cream: #f5e6d3;
+    --wall: #f3ebe0; /* bianco crema a riposo */
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
   html, body {
     margin: 0; height: 100%;
-    background: #000; color: #fff;
+    background: var(--wall); color: #fff;
     font-family: "Avenir Next", "Segoe UI", sans-serif;
     overflow: hidden; cursor: none;
   }
@@ -49,8 +50,32 @@
   #wsBadge.ko { border-color: #a33; color: #f88; }
 
   #stage {
-    position: fixed; inset: 0; background: #000;
+    position: fixed; inset: 0;
+    background: var(--wall);
     display: flex; align-items: flex-end; justify-content: center;
+    transition: background-color .7s ease;
+  }
+  #stage.on {
+    background: #000;
+  }
+  #sticker {
+    position: absolute;
+    left: 50%;
+    top: 48%;
+    z-index: 1;
+    width: 30vw;
+    height: auto;
+    max-width: 320px;
+    transform: translate(-50%, -50%) rotate(-3deg);
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    opacity: 1;
+    transition: opacity .55s ease, transform .55s ease;
+  }
+  #stage.on #sticker {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-3deg) scale(.92);
   }
   #santaWrap {
     position: relative; height: 92vh; aspect-ratio: 4 / 5;
@@ -160,13 +185,14 @@
 
 <div id="start">
   <h1>Babbo Natale al Parco</h1>
-  <p>Premi Avvia e consenti l'accesso alla webcam. Lo schermo resta nero; quando qualcuno si avvicina compare Babbo Natale e invita ad appoggiare il telefono su un pacco.</p>
+  <p>Premi Avvia e consenti l'accesso alla webcam. A riposo lo sfondo è crema; quando qualcuno si avvicina compare Babbo Natale e invita ad appoggiare il telefono su un pacco.</p>
   <button id="go" type="button">Avvia</button>
   <div id="err"></div>
   <p style="font-size:.85rem;opacity:.6">Tasti: <b>D</b> debug · <b>+ / −</b> sensibilità · <b>M</b> audio · <b>T</b> prova arrivo · <b>V</b> prova visita · <b>K</b> prova chiave · <b>G</b> prova regalo · <b>Esc</b> esci</p>
 </div>
 
 <div id="stage">
+  <img id="sticker" src="/static/adesivo-infofactory.png" alt="infoFACTORY" width="970" height="969" decoding="async">
   <canvas id="snow"></canvas>
 
   <div id="prompt" aria-live="polite">
