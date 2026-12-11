@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store">
 <title>Babbo Natale — Tablet</title>
 <style>
   :root {
@@ -11,7 +12,7 @@
     --gold: #f2c94c;
     --if: #8ec254; /* verde InfoFactory */
     --cream: #f5e6d3;
-    --wall: #a89a88; /* crema più scuro a riposo */
+    --wall: #6e6458; /* crema spento (tablet luminoso) */
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
@@ -39,16 +40,6 @@
   }
   #start button:hover { filter: brightness(1.08); }
   #err { color: #ff8a8a; min-height: 1.4em; }
-  #wsBadge {
-    position: fixed; top: 12px; left: 12px; z-index: 6;
-    font: 12px/1 monospace; padding: 6px 10px; border-radius: 6px;
-    background: rgba(0,0,0,.55); border: 1px solid #333; opacity: .7;
-    display: none;
-  }
-  #wsBadge.show { display: block; }
-  #wsBadge.ok { border-color: #2a6; color: #8f8; }
-  #wsBadge.ko { border-color: #a33; color: #f88; }
-
   #stage {
     position: fixed; inset: 0;
     background: var(--wall);
@@ -181,8 +172,6 @@
 </head>
 <body>
 
-<div id="wsBadge">WS…</div>
-
 <div id="start">
   <h1>Babbo Natale al Parco</h1>
   <p>Premi Avvia e consenti l'accesso alla webcam. A riposo lo sfondo è crema; quando qualcuno si avvicina compare Babbo Natale e invita ad appoggiare il telefono su un pacco.</p>
@@ -277,8 +266,6 @@
   const stage = $('stage'), video = $('cam'), hoho = $('hoho');
   const dbg = $('debug'), dbgCanvas = $('dbgCanvas'), dbgText = $('dbgText');
   const dctx = dbgCanvas.getContext('2d');
-  const wsBadge = $('wsBadge');
-
   const work = document.createElement('canvas');
   work.width = cfg.w; work.height = cfg.h;
   const wctx = work.getContext('2d', { willReadFrequently: true });
@@ -363,30 +350,18 @@
     return `${proto}//${location.host}/ws`;
   }
 
-  function setWsStatus(ok, text) {
-    wsBadge.classList.add('show');
-    wsBadge.classList.toggle('ok', !!ok);
-    wsBadge.classList.toggle('ko', !ok);
-    wsBadge.textContent = text;
-  }
-
   function connectWs() {
     if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
     clearTimeout(wsTimer);
     try {
       ws = new WebSocket(wsUrl());
     } catch (_) {
-      setWsStatus(false, 'WS errore');
       wsTimer = setTimeout(connectWs, 2000);
       return;
     }
-    setWsStatus(false, 'WS…');
-    ws.addEventListener('open', () => setWsStatus(true, 'WS ok'));
     ws.addEventListener('close', () => {
-      setWsStatus(false, 'WS offline');
       wsTimer = setTimeout(connectWs, 1500);
     });
-    ws.addEventListener('error', () => setWsStatus(false, 'WS errore'));
     ws.addEventListener('message', (ev) => {
       let data;
       try { data = JSON.parse(ev.data); } catch (_) { return; }
@@ -693,7 +668,6 @@
     stage.classList.remove('on', 'gift');
     resetPrompt();
     prev = null;
-    wsBadge.classList.remove('show');
     $('start').style.display = 'flex';
   }
 })();

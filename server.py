@@ -255,7 +255,13 @@ async def tablet_page():
     path = STATIC / "tablet.html"
     if not path.exists():
         raise HTTPException(404, "tablet.html mancante")
-    return FileResponse(path)
+    return FileResponse(
+        path,
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate",
+            "Pragma": "no-cache",
+        },
+    )
 
 
 @app.get("/buco")
