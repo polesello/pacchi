@@ -2,25 +2,19 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-store">
+<meta name="theme-color" content="#17120f">
 <title>Babbo Natale — Tablet</title>
+<!-- Grafica: Groovy Santa (canvas a tutto schermo) -->
+<link rel="stylesheet" href="/static/groovysanta/GroovySanta-ipad.css">
+<script defer src="/static/groovysanta/GroovySanta-ipad.js" data-canvas="groovy-santa" data-autoplay="none"></script>
 <style>
-  :root {
-    --bg: #070b14;
-    --red: #d62828;
-    --gold: #f2c94c;
-    --if: #8ec254; /* verde InfoFactory */
-    --cream: #f5e6d3;
-    --wall: #6e6458; /* crema spento (tablet luminoso) */
-    color-scheme: dark;
-  }
   * { box-sizing: border-box; }
-  html, body {
-    margin: 0; height: 100%;
-    background: var(--wall); color: #fff;
+  body {
+    color: #fff;
     font-family: "Avenir Next", "Segoe UI", sans-serif;
-    overflow: hidden; cursor: none;
+    cursor: none;
   }
   body.menu { cursor: default; }
 
@@ -28,137 +22,16 @@
     position: fixed; inset: 0; z-index: 20;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 18px; text-align: center; padding: 24px;
-    background:
-      radial-gradient(ellipse at 50% 0%, #1a2744 0%, transparent 55%),
-      linear-gradient(180deg, #0b1020, #070b14);
+    background: #17120f;
   }
   #start h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.6rem); font-weight: 700; }
   #start p { margin: 0; max-width: 520px; opacity: .8; line-height: 1.5; }
   #start button {
     font: inherit; font-size: 1.2rem; padding: 14px 32px; border: 0;
-    border-radius: 999px; background: var(--red); color: #fff; cursor: pointer;
+    border-radius: 999px; background: #ff7900; color: #17120f; cursor: pointer;
   }
   #start button:hover { filter: brightness(1.08); }
   #err { color: #ff8a8a; min-height: 1.4em; }
-  #stage {
-    position: fixed; inset: 0;
-    background: var(--wall);
-    display: flex; align-items: flex-end; justify-content: center;
-    transition: background-color .7s ease;
-  }
-  #stage.on {
-    background: #000;
-  }
-  #sticker {
-    position: absolute;
-    left: 50%;
-    top: 48%;
-    z-index: 1;
-    width: 60vw;
-    height: auto;
-    max-width: 640px;
-    transform: translate(-50%, -50%) rotate(-3deg);
-    object-fit: contain;
-    pointer-events: none;
-    user-select: none;
-    opacity: 1;
-    transition: opacity .55s ease, transform .55s ease;
-  }
-  #stage.on #sticker {
-    opacity: 0;
-    transform: translate(-50%, -50%) rotate(-3deg) scale(.92);
-  }
-  #santaWrap {
-    position: relative; height: 92vh; aspect-ratio: 4 / 5;
-    transform: translateY(110%);
-    transition: transform .9s cubic-bezier(.2,.9,.25,1.1);
-    will-change: transform;
-  }
-  #stage.on #santaWrap { transform: translateY(0); }
-  #santaWrap svg { width: 100%; height: 100%; display: block; }
-  #hoho {
-    position: absolute; top: 4vh; left: 50%;
-    transform: translateX(-50%) scale(.6); opacity: 0;
-    font-size: clamp(1.4rem, 4.5vw, 3.2rem); font-weight: 800; color: #fff;
-    text-shadow: 0 0 18px var(--if), 0 0 28px var(--red), 0 4px 0 #8d0801;
-    white-space: nowrap; transition: .5s .5s; max-width: 90vw;
-    text-align: center;
-  }
-  #stage.on #hoho { opacity: 1; transform: translateX(-50%) scale(1); }
-  #stage.on .arm {
-    animation: wave 1s ease-in-out infinite alternate;
-    transform-origin: 340px 330px;
-  }
-  @keyframes wave { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
-  #snow { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .8s; }
-  #stage.on #snow { opacity: 1; }
-
-  #prompt {
-    position: absolute; left: 50%; bottom: 6vh; z-index: 3;
-    transform: translateX(-50%) translateY(20px);
-    width: min(720px, 92vw); text-align: center;
-    opacity: 0; pointer-events: none;
-    transition: opacity .5s, transform .5s;
-  }
-  #stage.on:not(.gift) #prompt {
-    opacity: 1; transform: translateX(-50%) translateY(0);
-  }
-  #prompt .card {
-    background: rgba(7, 11, 20, .72);
-    border: 1px solid color-mix(in srgb, var(--if) 55%, transparent);
-    backdrop-filter: blur(10px);
-    padding: 1.1rem 1.4rem; border-radius: 16px;
-  }
-  #prompt h2 {
-    margin: 0 0 .35rem; font-size: clamp(1.1rem, 2.8vw, 1.7rem);
-    color: var(--if); font-weight: 700;
-  }
-  #prompt p { margin: 0; opacity: .9; line-height: 1.45; font-size: clamp(.95rem, 2vw, 1.15rem); }
-
-  #giftPanel {
-    position: absolute; inset: 0; z-index: 4;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 1rem; padding: 2rem; text-align: center;
-    background: radial-gradient(ellipse at 50% 40%, rgba(214,40,40,.25), transparent 55%),
-                rgba(0,0,0,.55);
-    opacity: 0; pointer-events: none;
-    transition: opacity .45s;
-  }
-  #stage.gift #giftPanel { opacity: 1; pointer-events: auto; }
-  #giftBox {
-    width: min(280px, 46vw); aspect-ratio: 1;
-    border-radius: 18px;
-    background: var(--gift, var(--red));
-    box-shadow: 0 20px 60px rgba(0,0,0,.45);
-    position: relative;
-    transform: scale(.7) rotate(-6deg);
-    transition: transform .55s cubic-bezier(.2,.9,.25,1.15);
-  }
-  #stage.gift #giftBox { transform: scale(1) rotate(0); }
-  #giftBox::before, #giftBox::after {
-    content: ""; position: absolute; background: var(--if);
-  }
-  #giftBox::before { left: 0; right: 0; top: 42%; height: 16%; }
-  #giftBox::after { top: 0; bottom: 0; left: 42%; width: 16%; }
-  #giftBox .bow {
-    position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
-    width: 54px; height: 36px;
-    background:
-      radial-gradient(circle at 30% 50%, var(--if) 0 38%, transparent 40%),
-      radial-gradient(circle at 70% 50%, var(--if) 0 38%, transparent 40%);
-  }
-  #giftTitle {
-    margin: 0; font-size: clamp(1.4rem, 4vw, 2.4rem); font-weight: 800;
-    text-shadow: 0 2px 16px rgba(0,0,0,.6);
-  }
-  #giftRegalo {
-    margin: 0; max-width: 34rem;
-    font-size: clamp(1.05rem, 2.6vw, 1.5rem); color: var(--cream); line-height: 1.4;
-  }
-  #giftMsg {
-    margin: .4rem 0 0; max-width: 28rem; opacity: .85;
-    font-size: clamp(.95rem, 2vw, 1.15rem); font-style: italic; line-height: 1.4;
-  }
 
   #debug {
     position: fixed; right: 12px; bottom: 12px; z-index: 5; display: none;
@@ -174,66 +47,14 @@
 
 <div id="start">
   <h1>Babbo Natale al Parco</h1>
-  <p>Premi Avvia e consenti l'accesso alla webcam. A riposo lo sfondo è crema; quando qualcuno si avvicina compare Babbo Natale e invita ad appoggiare il telefono su un pacco.</p>
+  <p>Premi Avvia e consenti l'accesso alla webcam. Quando qualcuno si avvicina compare Babbo Natale e invita ad appoggiare il telefono su un pacco.</p>
   <button id="go" type="button">Avvia</button>
   <div id="err"></div>
   <p style="font-size:.85rem;opacity:.6">Tasti: <b>D</b> debug · <b>+ / −</b> sensibilità · <b>M</b> audio · <b>T</b> prova arrivo · <b>V</b> prova visita · <b>K</b> prova chiave · <b>G</b> prova regalo · <b>Esc</b> esci</p>
 </div>
 
-<div id="stage">
-  <img id="sticker" src="/static/adesivo-infofactory.png" alt="infoFACTORY" width="970" height="969" decoding="async">
-  <canvas id="snow"></canvas>
-
-  <div id="prompt" aria-live="polite">
-    <div class="card">
-      <h2 id="promptTitle">Appoggia il telefono su un pacco</h2>
-      <p id="promptText">Appoggia il telefono sopra un pacco e lascia un messaggio a Babbo Natale.</p>
-    </div>
-  </div>
-
-  <div id="giftPanel" aria-live="assertive">
-    <div id="giftBox"><span class="bow" aria-hidden="true"></span></div>
-    <h2 id="giftTitle"></h2>
-    <p id="giftRegalo"></p>
-    <p id="giftMsg"></p>
-  </div>
-
-  <div id="santaWrap">
-    <div id="hoho">Ho ho ho!</div>
-    <svg viewBox="0 0 400 500" xmlns="http://www.w3.org/2000/svg" aria-label="Babbo Paolo">
-      <defs>
-        <!-- sfuma giacca scura → cappotto rosso -->
-        <linearGradient id="faceFade" gradientUnits="userSpaceOnUse" x1="200" y1="100" x2="200" y2="300">
-          <stop offset="0" stop-color="#fff"/>
-          <stop offset="0.52" stop-color="#fff"/>
-          <stop offset="0.72" stop-color="#bbb"/>
-          <stop offset="1" stop-color="#000"/>
-        </linearGradient>
-        <mask id="faceMask" maskUnits="userSpaceOnUse" x="90" y="88" width="220" height="220">
-          <rect x="90" y="88" width="220" height="220" fill="url(#faceFade)"/>
-        </mask>
-      </defs>
-      <!-- corpo: collo più alto sotto il mento -->
-      <path d="M68 500 C68 330 112 248 200 248 C288 248 332 330 332 500 Z" fill="#d62828"/>
-      <!-- fascia verde InfoFactory -->
-      <path d="M118 355 C145 337 255 337 282 355 L275 377 C250 363 150 363 125 377 Z" fill="#8ec254"/>
-      <rect x="70" y="440" width="260" height="22" fill="#111" opacity=".85"/>
-      <rect x="180" y="436" width="40" height="30" rx="4" fill="#8ec254" stroke="#729b43" stroke-width="3"/>
-      <g class="arm">
-        <path d="M320 350 C360 330 380 290 372 250 L340 256 C346 285 334 310 304 330 Z" fill="#d62828"/>
-        <circle cx="358" cy="246" r="22" fill="#fff" stroke="#8ec254" stroke-width="5"/>
-        <circle cx="358" cy="246" r="14" fill="#f5cba7"/>
-      </g>
-      <!-- foto: basso mascherato così la giacca sparisce nel rosso -->
-      <image href="/static/paolo.png" x="92" y="88" width="216" height="216"
-             preserveAspectRatio="xMidYMid meet" mask="url(#faceMask)"/>
-      <path d="M110 135 C110 60 160 20 215 30 C290 42 300 100 290 135 Z" fill="#d62828"/>
-      <rect x="100" y="118" width="200" height="38" rx="19" fill="#fff"/>
-      <circle cx="262" cy="30" r="24" fill="#8ec254"/>
-      <circle cx="262" cy="30" r="14" fill="#fff"/>
-    </svg>
-  </div>
-</div>
+<canvas id="groovy-santa" aria-label="Babbo Natale invita a scegliere un pacco, presenta il regalo e saluta"></canvas>
+<span id="groovy-santa-status" class="sr-only" role="status" aria-live="polite"></span>
 
 <div id="debug">
   <canvas id="dbgCanvas" width="64" height="48"></canvas>
@@ -247,23 +68,20 @@
   const cfg = {
     w: 64, h: 48,
     pixelDiff: 28,
-    trigger: 0.02,
+    trigger: 0.061,
     maxChange: 0.65,
     holdMs: 14000,
     visitHoldMs: 45000,
-    giftHoldMs: 18000,
+    giftHoldMs: 5000,    // "Hai vinto!"
+    inviteHoldMs: 6000,  // "Entra pure!"
+    byeHoldMs: 8000,     // "Alla prossima! Buon Natale!"
     cooldownMs: 4000,
     intervalMs: 100,
     audio: true,
   };
 
-  const PROMPT_DEFAULT = {
-    title: 'Appoggia il telefono su un pacco',
-    text: 'Appoggia il telefono sopra un pacco e lascia un messaggio a Babbo Natale.',
-  };
-
   const $ = id => document.getElementById(id);
-  const stage = $('stage'), video = $('cam'), hoho = $('hoho');
+  const video = $('cam');
   const dbg = $('debug'), dbgCanvas = $('dbgCanvas'), dbgText = $('dbgText');
   const dctx = dbgCanvas.getContext('2d');
   const work = document.createElement('canvas');
@@ -271,8 +89,35 @@
   const wctx = work.getContext('2d', { willReadFrequently: true });
 
   let prev = null, streak = 0, hideTimer = null, lastShow = 0;
-  let running = false, wakeLock = null, loopId = null, giftMode = false;
+  // busy: regalo, invito o saluto in corso → webcam e visite ignorate.
+  let running = false, wakeLock = null, loopId = null, busy = false;
   let ws = null, wsTimer = null;
+  let onStage = false;
+
+  // --- Grafica Groovy Santa ---
+  const santa = () => window.GroovySanta;
+
+  function enter() {
+    onStage = true;
+    santa()?.playIntro();
+  }
+
+  // "Alla prossima! Buon Natale!" per byeHoldMs, poi Babbo esce e torna lo standby.
+  function leave() {
+    onStage = false;
+    busy = true;
+    clearTimeout(hideTimer);
+    santa()?.farewell();
+    hideTimer = setTimeout(() => {
+      busy = false;
+      lastShow = Date.now();
+      santa()?.exit();
+    }, cfg.byeHoldMs);
+  }
+
+  function caption(...lines) {
+    santa()?.setCaption(lines);
+  }
 
   $('go').addEventListener('click', start);
 
@@ -332,7 +177,6 @@
     connectWs();
     running = true;
     loopId = setInterval(analyze, cfg.intervalMs);
-    startSnow();
   }
 
   async function requestWakeLock() {
@@ -371,17 +215,8 @@
     });
   }
 
-  function setPrompt(title, text) {
-    $('promptTitle').textContent = title;
-    $('promptText').textContent = text;
-  }
-
-  function resetPrompt() {
-    setPrompt(PROMPT_DEFAULT.title, PROMPT_DEFAULT.text);
-  }
-
   function analyze() {
-    if (!running || giftMode || video.readyState < 2) return;
+    if (!running || busy || video.readyState < 2) return;
     wctx.drawImage(video, 0, 0, cfg.w, cfg.h);
     const { data } = wctx.getImageData(0, 0, cfg.w, cfg.h);
     const n = cfg.w * cfg.h;
@@ -417,58 +252,35 @@
   }
 
   function triggerPresence() {
+    if (busy) return;
     const now = Date.now();
-    if (!stage.classList.contains('on')) {
-      stage.classList.add('on');
-      stage.classList.remove('gift');
-      resetPrompt();
-      hoho.textContent = 'Ho ho ho!';
+    if (!onStage) {
+      enter();
       if (now - lastShow > cfg.cooldownMs) greetArrival();
       lastShow = now;
     }
-    if (giftMode) return;
     clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => {
-      stage.classList.remove('on');
-      resetPrompt();
-      lastShow = Date.now();
-    }, cfg.holdMs);
+    hideTimer = setTimeout(leave, cfg.holdMs);
   }
 
   function showVisit(data) {
-    if (giftMode) return;
+    if (busy) return;
     clearTimeout(hideTimer);
-    stage.classList.add('on');
-    stage.classList.remove('gift');
-    document.documentElement.style.setProperty('--gift', data.colore || '#d62828');
+    if (!onStage) enter();
     const label = data.label || 'un pacco';
-    setPrompt(
-      `Hai scelto il ${label}!`,
-      'Scrivi il messaggio sul telefono: Babbo Natale è in ascolto.'
-    );
-    hoho.textContent = 'Oh!';
+    caption(`Hai scelto il ${label}!`, 'Ora scrivi a Babbo Natale.');
     if (cfg.audio) {
       jingle();
       speak(data.frase || `Oh! Hai scelto il ${label}! Scrivi pure il tuo messaggio!`, 350);
     }
-    hideTimer = setTimeout(() => {
-      stage.classList.remove('on');
-      resetPrompt();
-      lastShow = Date.now();
-    }, cfg.visitHoldMs);
+    hideTimer = setTimeout(leave, cfg.visitHoldMs);
   }
 
   function showKeyholeVisit(data) {
-    if (giftMode) return;
+    if (busy) return;
     clearTimeout(hideTimer);
-    stage.classList.add('on');
-    stage.classList.remove('gift');
-    document.documentElement.style.setProperty('--gift', data.colore || '#2f2f2f');
-    setPrompt(
-      data.prompt_title || 'Pacco speciale: la chiave',
-      data.prompt_text || 'Cerca il buco della serratura sul muro e inquadralo con il telefono.'
-    );
-    hoho.textContent = 'Shhh...';
+    if (!onStage) enter();
+    caption('Cerca il buco della serratura', 'e inquadralo con il telefono.');
     if (cfg.audio) {
       jingle();
       speak(
@@ -476,35 +288,20 @@
         350
       );
     }
-    hideTimer = setTimeout(() => {
-      stage.classList.remove('on');
-      resetPrompt();
-      lastShow = Date.now();
-    }, cfg.visitHoldMs);
+    hideTimer = setTimeout(leave, cfg.visitHoldMs);
   }
 
   function showGift(data) {
-    giftMode = true;
+    busy = true;
+    onStage = true;
     clearTimeout(hideTimer);
-    stage.classList.add('on', 'gift');
-    document.documentElement.style.setProperty('--gift', data.colore || '#d62828');
-    $('giftTitle').textContent = data.nome ? `Per ${data.nome}!` : 'Un regalo!';
-    $('giftRegalo').textContent = data.regalo
-      ? `Nel ${data.label || 'pacco'} c'è ${data.regalo}.`
-      : (data.frase || '');
-    $('giftMsg').textContent = data.messaggio
-      ? `« ${data.messaggio} »`
-      : '';
-    hoho.textContent = 'Ho ho ho!';
+    santa()?.showGift();
+    caption(data.nome ? `Per ${data.nome}!` : 'Un regalo per te!', data.regalo || '');
     speakGift(data);
+    // Hai vinto → Entra pure → Alla prossima
     hideTimer = setTimeout(() => {
-      stage.classList.remove('gift');
-      giftMode = false;
-      resetPrompt();
-      hideTimer = setTimeout(() => {
-        stage.classList.remove('on');
-        lastShow = Date.now();
-      }, 4000);
+      santa()?.invite();
+      hideTimer = setTimeout(leave, cfg.inviteHoldMs);
     }, cfg.giftHoldMs);
   }
 
@@ -585,28 +382,6 @@
     speak(data.frase || `Ho ho ho! Un regalo per ${data.nome || 'te'}!`, 500);
   }
 
-  function startSnow() {
-    const c = $('snow'), ctx = c.getContext('2d');
-    const resize = () => { c.width = innerWidth; c.height = innerHeight; };
-    resize(); addEventListener('resize', resize);
-    const flakes = Array.from({ length: 140 }, () => ({
-      x: Math.random() * innerWidth, y: Math.random() * innerHeight,
-      r: 1 + Math.random() * 3, s: .5 + Math.random() * 1.5, d: Math.random() * Math.PI * 2
-    }));
-    (function frame() {
-      if (stage.classList.contains('on')) {
-        ctx.clearRect(0, 0, c.width, c.height);
-        ctx.fillStyle = 'rgba(255,255,255,.85)';
-        for (const f of flakes) {
-          f.y += f.s; f.d += .02; f.x += Math.sin(f.d) * .6;
-          if (f.y > c.height) { f.y = -5; f.x = Math.random() * c.width; }
-          ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
-        }
-      }
-      requestAnimationFrame(frame);
-    })();
-  }
-
   let debugOn = false;
   addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
@@ -633,8 +408,6 @@
     } else if (k === 'k') {
       showKeyholeVisit({
         colore: '#2f2f2f',
-        prompt_title: 'Pacco speciale: la chiave',
-        prompt_text: 'Trova il buco della serratura sul muro e inquadralo con il telefono.',
         frase: 'Hai trovato la chiave speciale! Cerca il buco della serratura e guardaci dentro con il telefono.',
       });
     } else if (k === 'g') {
@@ -659,14 +432,13 @@
   }
 
   function stop() {
-    running = false; giftMode = false;
+    running = false; busy = false; onStage = false;
     clearInterval(loopId); clearTimeout(hideTimer); clearTimeout(wsTimer);
     if (ws) { try { ws.close(); } catch (_) {} ws = null; }
     if (video.srcObject) video.srcObject.getTracks().forEach(t => t.stop());
     if (wakeLock) wakeLock.release().catch(() => {});
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    stage.classList.remove('on', 'gift');
-    resetPrompt();
+    santa()?.reset();
     prev = null;
     $('start').style.display = 'flex';
   }
